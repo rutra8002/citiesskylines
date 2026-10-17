@@ -3,4 +3,5 @@
 int main()
 {
     printf("rondo goes brr");
+    printf("test");
 }
