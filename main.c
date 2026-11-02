@@ -1,35 +1,45 @@
-#include <stdio.h>
-
-#define MAX_QUEUE_SIZE 64
-#define GREEN_DURATION 10  /* simulation steps */
-
-enum ApproachId { NORTH, SOUTH, EAST, WEST };
-
-enum LightState { RED, GREEN };
-
-struct Vehicle {
-    int id;
-    int arrival_step;
-};
-
-struct Queue {
-    struct Vehicle vehicles[MAX_QUEUE_SIZE];
-};
-
-struct Approach {
-    struct Queue queue;
-    enum LightState light;
-};
-
-struct Intersection {
-    struct Approach approaches[4];
-    int step;
-    int served_count;
-};
+#include "models.h"
+#include "lane.h"
+#include "render.h"
 
 int main(void)
 {
-    struct Intersection intersection;
+    struct Intersection intersection = {0};
+    int next_vehicle_id = 1;
+
+    intersection.step = 0;
+    intersection.total_served = 0;
+
+    for (int i = 0; i < 4; i++) {
+        intersection.approaches[i].road.lane_count = 1;
+    }
+
+    for (int i = 0; i < 3; i++) {
+        intersection.approaches[NORTH].road.lanes[0] =
+            add_vehicle(intersection.approaches[NORTH].road.lanes[0], next_vehicle_id, intersection.step);
+        next_vehicle_id++;
+    }
+
+    for (int i = 0; i < 2; i++) {
+        intersection.approaches[SOUTH].road.lanes[0] =
+            add_vehicle(intersection.approaches[SOUTH].road.lanes[0], next_vehicle_id, intersection.step);
+        next_vehicle_id++;
+    }
+
+    for (int i = 0; i < 4; i++) {
+        intersection.approaches[EAST].road.lanes[0] =
+            add_vehicle(intersection.approaches[EAST].road.lanes[0], next_vehicle_id, intersection.step);
+        next_vehicle_id++;
+    }
+
+    intersection.approaches[WEST].road.lanes[0] =
+        add_vehicle(intersection.approaches[WEST].road.lanes[0], next_vehicle_id, intersection.step);
+    next_vehicle_id++;
+
+    intersection.approaches[NORTH].light = GREEN;
+    intersection.approaches[SOUTH].light = GREEN;
+
+    draw_intersection(intersection);
 
     return 0;
 }
