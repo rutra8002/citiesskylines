@@ -39,7 +39,7 @@ int main(void)
     intersection.approaches[NORTH].light = GREEN;
     intersection.approaches[SOUTH].light = GREEN;
 
-    draw_intersection(intersection);
+    render_draw(&intersection);
 
     return 0;
 }
