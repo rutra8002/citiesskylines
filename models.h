@@ -20,7 +20,6 @@ struct Lane {
 };
 
 struct Road {
-    int length;
     struct Lane lanes[MAX_LANES];
     int lane_count;
 };
