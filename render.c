@@ -155,10 +155,10 @@ void render_draw(const struct Intersection* intersection)
 
     for (int i = 0; i < 4; i++) {
         draw_cars((enum ApproachId)i,
-                  count_vehicles(intersection->approaches[i].road.lanes[0]));
+                  count_vehicles(&intersection->approaches[i].road.lanes[0]));
     }
 
-    printf("cities: skylines   traffic intersection\n");
+    printf("skrzyżowanie rutera\n");
     printf("step %d   served %d   lanes %d\n\n",
            intersection->step, intersection->total_served,
            intersection->approaches[NORTH].road.lane_count);
@@ -179,6 +179,16 @@ void render_draw(const struct Intersection* intersection)
         printf("    %-6s %-5s cars %d\n",
                names[i],
                light,
-               count_vehicles(approach->road.lanes[0]));
+               count_vehicles(&approach->road.lanes[0]));
     }
+}
+
+void render_prompt(void)
+{
+    printf("\ncommands: [n] next step   [q] quit\n> ");
+}
+
+void render_unknown_command(void)
+{
+    printf("unknown command, use 'n' or 'q'\n");
 }

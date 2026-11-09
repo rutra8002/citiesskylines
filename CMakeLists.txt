@@ -9,5 +9,7 @@ add_executable(sim main.c
         render.h
         models.h
         lane.c
-        lane.h)
+        lane.h
+        simulation.c
+        simulation.h)
 target_compile_options(sim PRIVATE -Wall -Wextra)

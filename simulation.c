@@ -1,0 +1,75 @@
+#include "simulation.h"
+#include "lane.h"
+
+//changers light besed on phase
+static void apply_phase(struct Intersection *intersection)
+{
+    enum LightState ns_light = RED;
+    enum LightState ew_light = RED;
+
+    if (intersection->phase == PHASE_NS) {
+        ns_light = GREEN;
+    } else {
+        ew_light = GREEN;
+    }
+
+    intersection->approaches[NORTH].light = ns_light;
+    intersection->approaches[SOUTH].light = ns_light;
+    intersection->approaches[EAST].light = ew_light;
+    intersection->approaches[WEST].light = ew_light;
+}
+
+//first car is removed when green
+static void serve_green_approaches(struct Intersection *intersection)
+{
+    for (int i = 0; i < 4; i++) {
+        struct Approach *approach = &intersection->approaches[i];
+
+        if (approach->light != GREEN) {
+            continue;
+        }
+
+        for (int l = 0; l < approach->road.lane_count; l++) {
+            struct Vehicle served;
+
+            if (remove_vehicle(&approach->road.lanes[l], &served)) {
+                intersection->total_served++;
+            }
+        }
+    }
+}
+
+//changes phases if timer is over greenduration
+static void update_lights(struct Intersection *intersection)
+{
+    intersection->phase_timer++;
+
+    if (intersection->phase_timer >= LIGHT_DURATION) {
+        intersection->phase_timer = 0;
+
+        if (intersection->phase == PHASE_NS) {
+            intersection->phase = PHASE_EW;
+        } else {
+            intersection->phase = PHASE_NS;
+        }
+
+        apply_phase(intersection);
+    }
+}
+
+void simulation_init(struct Intersection *intersection)
+{
+    intersection->step = 0;
+    intersection->total_served = 0;
+    intersection->phase = PHASE_NS;
+    intersection->phase_timer = 0;
+
+    apply_phase(intersection);
+}
+
+void simulation_step(struct Intersection *intersection)
+{
+    serve_green_approaches(intersection);
+    update_lights(intersection);
+    intersection->step++;
+}

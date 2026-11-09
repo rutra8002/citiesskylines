@@ -1,12 +1,14 @@
 #pragma once
 
-#define GREEN_DURATION 10  /* simulation steps */
+#define LIGHT_DURATION 10  // simulation steps
 #define MAX_LANE_CAPACITY 64
 #define MAX_LANES 3
 
 enum ApproachId { NORTH, SOUTH, EAST, WEST };
 
 enum LightState { RED, GREEN };
+
+enum Phase { PHASE_NS, PHASE_EW };  // fore gren light
 
 struct Vehicle {
     int id;
@@ -33,4 +35,6 @@ struct Intersection {
     struct Approach approaches[4];
     int step;
     int total_served;
+    enum Phase phase;
+    int phase_timer;
 };
