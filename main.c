@@ -1,5 +1,3 @@
-#include <stdio.h>
-
 #include "models.h"
 #include "lane.h"
 #include "render.h"
@@ -36,15 +34,13 @@ int main(void)
     simulation_init(&intersection);
     render_draw(&intersection);
 
-    render_prompt();
-    while (scanf(" %c", &command) == 1 && command != 'q') {
+    while (render_read_command(&command) && command != 'q') {
         if (command == 'n') {
             simulation_step(&intersection);
             render_draw(&intersection);
         } else {
             render_unknown_command();
         }
-        render_prompt();
     }
     return 0;
 }

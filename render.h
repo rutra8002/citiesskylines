@@ -3,5 +3,5 @@
 #include "models.h"
 
 void render_draw(const struct Intersection *intersection);
-void render_prompt(void);
+int render_read_command(char *command);
 void render_unknown_command(void);

@@ -183,9 +183,10 @@ void render_draw(const struct Intersection* intersection)
     }
 }
 
-void render_prompt(void)
+int render_read_command(char *command)
 {
     printf("\ncommands: [n] next step   [q] quit\n> ");
+    return scanf(" %c", command) == 1;
 }
 
 void render_unknown_command(void)
