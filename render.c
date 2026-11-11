@@ -24,6 +24,8 @@
 
 static const char* frame[ROWS][COLUMNS];
 
+static const char *const approach_names[4] = { "north", "south", "east", "west" };
+
 static void put(int x, int y, const char *symbol)
 {
     if (x >= 0 && x < COLUMNS && y >= 0 && y < ROWS) {
@@ -148,8 +150,6 @@ static void print_frame(void)
 
 void render_draw(const struct Intersection* intersection)
 {
-    static const char* const names[4] = { "north", "south", "east", "west" };
-
     clear_frame();
     draw_road();
 
@@ -177,7 +177,7 @@ void render_draw(const struct Intersection* intersection)
         }
 
         printf("    %-6s %-5s cars %d\n",
-               names[i],
+               approach_names[i],
                light,
                count_vehicles(&approach->road.lanes[0]));
     }
@@ -192,4 +192,32 @@ int render_read_command(char *command)
 void render_unknown_command(void)
 {
     printf("unknown command, use 'n' or 'q'\n");
+}
+
+static int approach_queue_length(const struct Approach *approach)
+{
+    int sum = 0;
+
+    for (int l = 0; l < approach->road.lane_count; l++) {
+        sum += count_vehicles(&approach->road.lanes[l]);
+    }
+    return sum;
+}
+
+void render_summary(const struct Intersection *intersection)
+{
+    int waiting = 0;
+
+    printf("\n=== summary ===\n");
+    printf("steps simulated: %d\n", intersection->step);
+    printf("vehicles served: %d\n", intersection->total_served);
+    printf("queues at end:\n");
+
+    for (int i = 0; i < 4; i++) {
+        int length = approach_queue_length(&intersection->approaches[i]);
+
+        printf("%-6s %d\n", approach_names[i], length);
+        waiting += length;
+    }
+    printf("still waiting: %d\n", waiting);
 }

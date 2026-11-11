@@ -42,5 +42,6 @@ int main(void)
             render_unknown_command();
         }
     }
+    render_summary(&intersection);
     return 0;
 }
