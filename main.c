@@ -10,25 +10,25 @@ int main(void)
     char command;
 
     for (int i = 0; i < 4; i++) {
-        intersection.approaches[i].road.lane_count = 1;
+        intersection.approaches[i].lane_count = 1;
     }
 
     for (int i = 0; i < 3; i++) {
-        add_vehicle(&intersection.approaches[NORTH].road.lanes[0], next_vehicle_id, intersection.step);
+        add_vehicle(&intersection.approaches[NORTH].lanes[0], next_vehicle_id, intersection.step);
         next_vehicle_id++;
     }
 
     for (int i = 0; i < 2; i++) {
-        add_vehicle(&intersection.approaches[SOUTH].road.lanes[0], next_vehicle_id, intersection.step);
+        add_vehicle(&intersection.approaches[SOUTH].lanes[0], next_vehicle_id, intersection.step);
         next_vehicle_id++;
     }
 
     for (int i = 0; i < 4; i++) {
-        add_vehicle(&intersection.approaches[EAST].road.lanes[0], next_vehicle_id, intersection.step);
+        add_vehicle(&intersection.approaches[EAST].lanes[0], next_vehicle_id, intersection.step);
         next_vehicle_id++;
     }
 
-    add_vehicle(&intersection.approaches[WEST].road.lanes[0], next_vehicle_id, intersection.step);
+    add_vehicle(&intersection.approaches[WEST].lanes[0], next_vehicle_id, intersection.step);
     next_vehicle_id++;
 
     simulation_init(&intersection);

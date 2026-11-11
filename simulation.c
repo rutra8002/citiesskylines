@@ -29,10 +29,10 @@ static void serve_green_approaches(struct Intersection *intersection)
             continue;
         }
 
-        for (int l = 0; l < approach->road.lane_count; l++) {
+        for (int l = 0; l < approach->lane_count; l++) {
             struct Vehicle served;
 
-            if (remove_vehicle(&approach->road.lanes[l], &served)) {
+            if (remove_vehicle(&approach->lanes[l], &served)) {
                 intersection->total_served++;
             }
         }

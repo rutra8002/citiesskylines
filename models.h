@@ -21,13 +21,10 @@ struct Lane {
     int count;
 };
 
-struct Road {
-    struct Lane lanes[MAX_LANES];
-    int lane_count;
-};
 
 struct Approach {
-    struct Road road;
+    struct Lane lanes[MAX_LANES];
+    int lane_count;
     enum LightState light;
 };
 

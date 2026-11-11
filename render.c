@@ -155,13 +155,13 @@ void render_draw(const struct Intersection* intersection)
 
     for (int i = 0; i < 4; i++) {
         draw_cars((enum ApproachId)i,
-                  count_vehicles(&intersection->approaches[i].road.lanes[0]));
+                  count_vehicles(&intersection->approaches[i].lanes[0]));
     }
 
     printf("skrzyżowanie rutera\n");
     printf("step %d   served %d   lanes %d\n\n",
            intersection->step, intersection->total_served,
-           intersection->approaches[NORTH].road.lane_count);
+           intersection->approaches[NORTH].lane_count);
 
     print_frame();
 
@@ -179,7 +179,7 @@ void render_draw(const struct Intersection* intersection)
         printf("    %-6s %-5s cars %d\n",
                approach_names[i],
                light,
-               count_vehicles(&approach->road.lanes[0]));
+               count_vehicles(&approach->lanes[0]));
     }
 }
 
@@ -198,8 +198,8 @@ static int approach_queue_length(const struct Approach *approach)
 {
     int sum = 0;
 
-    for (int l = 0; l < approach->road.lane_count; l++) {
-        sum += count_vehicles(&approach->road.lanes[l]);
+    for (int l = 0; l < approach->lane_count; l++) {
+        sum += count_vehicles(&approach->lanes[l]);
     }
     return sum;
 }
