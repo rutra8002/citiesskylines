@@ -18,11 +18,12 @@ int main(void)
     char command;
 
     for (int i = 0; i < 4; i++) {
-        intersection.approaches[i].lane_count = 1;
+        intersection.approaches[i].lane_count = 2;
     }
 
     for (int i = 0; i < 3; i++) {
         add_vehicle(&intersection.approaches[NORTH].lanes[0], next_vehicle_id, intersection.step);
+        add_vehicle(&intersection.approaches[NORTH].lanes[1], next_vehicle_id, intersection.step);
         next_vehicle_id++;
     }
 

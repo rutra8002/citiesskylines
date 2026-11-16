@@ -98,7 +98,7 @@ static void draw_road(void)
     put(CX + V_HALF, CY + H_HALF, "┌");
 }
 
-static void draw_cars(enum ApproachId id, int count)
+static void draw_lane(enum ApproachId id, int lane, int lane_count, int count)
 {
     int limit;
 
@@ -112,19 +112,22 @@ static void draw_cars(enum ApproachId id, int count)
         count = limit;
     }
 
+    int dx = -(lane_count - 1) + 2 * lane;     // vertical roads: lanes 2 columns apart
+    int dy = -(lane_count - 1) + 2*lane;     // horizontal roads: lanes 1 row apart
+
     for (int i = 0; i < count; i++) {
         switch (id) {
         case NORTH:
-            put(CX, CY - H_HALF - 1 - i, "◆");
+            put(CX + dx - CAR_SPACING, CY - H_HALF - 1 - i, "◆");
             break;
         case SOUTH:
-            put(CX, CY + H_HALF + 1 + i, "◆");
+            put(CX - dx + CAR_SPACING, CY + H_HALF + 1 + i, "◆");
             break;
         case WEST:
-            put(CX - V_HALF - CAR_SPACING - i * CAR_SPACING, CY, "◆");
+            put(CX - V_HALF - CAR_SPACING - i * CAR_SPACING, CY - dy, "◆");
             break;
         case EAST:
-            put(CX + V_HALF + CAR_SPACING + i * CAR_SPACING, CY, "◆");
+            put(CX + V_HALF + CAR_SPACING + i * CAR_SPACING, CY + dy, "◆");
             break;
         }
     }
@@ -154,8 +157,12 @@ void render_draw(const struct Intersection* intersection)
     draw_road();
 
     for (int i = 0; i < 4; i++) {
-        draw_cars((enum ApproachId)i,
-                  count_vehicles(&intersection->approaches[i].lanes[0]));
+        const struct Approach *approach = &intersection->approaches[i];
+
+        for (int l = 0; l < approach->lane_count; l++) {
+            draw_lane((enum ApproachId)i, l, approach->lane_count,
+                      count_vehicles(&approach->lanes[l]));
+        }
     }
 
     printf("skrzyżowanie rutera\n");
@@ -175,11 +182,13 @@ void render_draw(const struct Intersection* intersection)
         } else {
             light = "red";
         }
-
+        int sum=0;
+        for (int l = 0; l < approach->lane_count; l++) {
+            sum += count_vehicles(&approach->lanes[l]);
+        }
         printf("    %-6s %-5s cars %d\n",
                approach_names[i],
-               light,
-               count_vehicles(&approach->lanes[0]));
+               light, sum);
     }
 }
 
