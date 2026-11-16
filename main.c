@@ -3,8 +3,16 @@
 #include "render.h"
 #include "simulation.h"
 
+#ifdef _WIN32
+#include <windows.h>
+#endif
+
 int main(void)
 {
+    #ifdef _WIN32
+        SetConsoleOutputCP(CP_UTF8);
+    #endif
+
     struct Intersection intersection = {0};
     int next_vehicle_id = 1;
     char command;
