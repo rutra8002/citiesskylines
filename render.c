@@ -211,7 +211,7 @@ void render_summary(const struct Intersection *intersection)
     printf("\n=== summary ===\n");
     printf("steps simulated: %d\n", intersection->step);
     printf("vehicles served: %d\n", intersection->total_served);
-    printf("queues at end:\n");
+    printf("vehicles left:\n");
 
     for (int i = 0; i < 4; i++) {
         int length = approach_queue_length(&intersection->approaches[i]);
