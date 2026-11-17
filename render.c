@@ -177,10 +177,10 @@ static void draw_lane(const struct IntersectionBox *box, enum ApproachId id, int
             put(box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 + i, "◆");
             break;
         case WEST:
-            put(box->left - CAR_SPACING - i * CAR_SPACING, box->bottom - 1 - LANE_ROWS * lane, "◆");
+            put(box->left - CAR_SPACING - i * CAR_SPACING + 1, box->bottom - 1 - LANE_ROWS * lane, "◆");
             break;
         case EAST:
-            put(box->right + CAR_SPACING + i * CAR_SPACING, box->top + 1 + LANE_ROWS * lane, "◆");
+            put(box->right + CAR_SPACING + i * CAR_SPACING - 1, box->top + 1 + LANE_ROWS * lane, "◆");
             break;
         }
     }
