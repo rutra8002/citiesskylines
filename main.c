@@ -20,6 +20,12 @@ int main(void)
         SetConsoleOutputCP(CP_UTF8);
     #endif
 
+    int invalid = validate_lane_counts(lanes_per_approach);
+    if (invalid != -1) {
+        render_lane_count_error(invalid, lanes_per_approach[invalid]);
+        return 1;
+    }
+
     struct Intersection intersection = {0};
     int next_vehicle_id = 1;
     char command;

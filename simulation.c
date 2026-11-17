@@ -73,3 +73,13 @@ void simulation_step(struct Intersection *intersection)
     update_lights(intersection);
     intersection->step++;
 }
+
+int validate_lane_counts(const int counts[4])
+{
+    for (int i = 0; i < 4; i++) {
+        if (counts[i] < MIN_LANES || counts[i] > MAX_LANES) {
+            return i;
+        }
+    }
+    return -1;
+}

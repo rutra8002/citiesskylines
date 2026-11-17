@@ -285,3 +285,9 @@ void render_summary(const struct Intersection *intersection)
     }
     printf("still waiting: %d\n", waiting);
 }
+
+void render_lane_count_error(int approach, int value)
+{
+    fprintf(stderr, "error: invalid lane count %d for approach '%s' (allowed: %d-%d)\n",
+            value, approach_names[approach], MIN_LANES, MAX_LANES);
+}

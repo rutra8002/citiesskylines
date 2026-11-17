@@ -2,6 +2,7 @@
 
 #define LIGHT_DURATION 10  // simulation steps
 #define MAX_LANE_CAPACITY 64
+#define MIN_LANES 1
 #define MAX_LANES 3
 
 enum ApproachId { NORTH, SOUTH, EAST, WEST };
