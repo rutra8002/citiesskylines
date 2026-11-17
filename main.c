@@ -7,6 +7,13 @@
 #include <windows.h>
 #endif
 
+const int lanes_per_approach[4] = {
+    [NORTH] = 3,
+    [SOUTH] = 3,
+    [EAST] = 3,
+    [WEST] = 3,
+};
+
 int main(void)
 {
     #ifdef _WIN32
@@ -18,17 +25,18 @@ int main(void)
     char command;
 
     for (int i = 0; i < 4; i++) {
-        intersection.approaches[i].lane_count = 2;
+        intersection.approaches[i].lane_count = lanes_per_approach[i];
     }
 
-    for (int i = 0; i < 3; i++) {
-        add_vehicle(&intersection.approaches[NORTH].lanes[0], next_vehicle_id, intersection.step);
-        add_vehicle(&intersection.approaches[NORTH].lanes[1], next_vehicle_id, intersection.step);
+    for (int i = 0; i < MAX_LANES; i++) {
+        for (int l = 0; l < intersection.approaches[NORTH].lane_count; l++) {
+            add_vehicle(&intersection.approaches[NORTH].lanes[l], next_vehicle_id, intersection.step);
+        }
         next_vehicle_id++;
     }
 
     for (int i = 0; i < 2; i++) {
-        add_vehicle(&intersection.approaches[SOUTH].lanes[0], next_vehicle_id, intersection.step);
+        add_vehicle(&intersection.approaches[SOUTH].lanes[1], next_vehicle_id, intersection.step);
         next_vehicle_id++;
     }
 
