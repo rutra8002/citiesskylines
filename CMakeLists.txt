@@ -11,5 +11,13 @@ add_executable(sim main.c
         lane.c
         lane.h
         simulation.c
-        simulation.h)
+        simulation.h
+        scenario.h
+        scenario.c)
 target_compile_options(sim PRIVATE -Wall -Wextra)
+
+configure_file(
+        ${CMAKE_CURRENT_SOURCE_DIR}/scenario.txt
+        ${CMAKE_CURRENT_BINARY_DIR}/scenario.txt
+        COPYONLY
+)

@@ -1,58 +1,38 @@
 #include "models.h"
-#include "lane.h"
 #include "render.h"
+#include "scenario.h"
 #include "simulation.h"
+
+#include <stdio.h>
 
 #ifdef _WIN32
 #include <windows.h>
 #endif
 
-const int lanes_per_approach[4] = {
-    [NORTH] = 3,
-    [SOUTH] = 3,
-    [EAST] = 3,
-    [WEST] = 3,
-};
-
-int main(void)
+int main(int argc, char **argv)
 {
+    const char *scenario_path;
+
+    if (argc > 1) {
+        scenario_path = argv[1];
+    } else {
+        scenario_path = "scenario.txt";
+    }
+
+    struct Intersection intersection = {0};
+
+    char command;
+
     #ifdef _WIN32
         SetConsoleOutputCP(CP_UTF8);
     #endif
 
-    int invalid = validate_lane_counts(lanes_per_approach);
-    if (invalid != -1) {
-        render_lane_count_error(invalid, lanes_per_approach[invalid]);
+    if (argc > 2) {
+        fprintf(stderr, "usage: %s [scenario-file]\n", argv[0]);
         return 1;
     }
 
-    struct Intersection intersection = {0};
-    int next_vehicle_id = 1;
-    char command;
-
-    for (int i = 0; i < 4; i++) {
-        intersection.approaches[i].lane_count = lanes_per_approach[i];
-    }
-
-    for (int i = 0; i < MAX_LANES; i++) {
-        for (int l = 0; l < intersection.approaches[NORTH].lane_count; l++) {
-            add_vehicle(&intersection.approaches[NORTH].lanes[l], next_vehicle_id, intersection.step);
-        }
-        next_vehicle_id++;
-    }
-
-    for (int i = 0; i < 2; i++) {
-        add_vehicle(&intersection.approaches[SOUTH].lanes[1], next_vehicle_id, intersection.step);
-        next_vehicle_id++;
-    }
-
-    for (int i = 0; i < 4; i++) {
-        add_vehicle(&intersection.approaches[EAST].lanes[0], next_vehicle_id, intersection.step);
-        next_vehicle_id++;
-    }
-
-    add_vehicle(&intersection.approaches[WEST].lanes[0], next_vehicle_id, intersection.step);
-    next_vehicle_id++;
+    scenario_load(scenario_path, &intersection);
 
     simulation_init(&intersection);
     render_draw(&intersection);
