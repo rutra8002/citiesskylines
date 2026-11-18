@@ -1,5 +1,6 @@
 #include "simulation.h"
 #include "lane.h"
+#include <stdio.h>
 
 //changers light besed on phase
 static void apply_phase(struct Intersection *intersection)
@@ -32,7 +33,9 @@ static void serve_green_approaches(struct Intersection *intersection)
         for (int l = 0; l < approach->lane_count; l++) {
             struct Vehicle served;
 
-            if (remove_vehicle(&approach->lanes[l], &served)) {
+            int removed = remove_vehicle(&approach->lanes[l], &served);
+
+            if (removed) {
                 intersection->total_served++;
             }
         }
@@ -57,6 +60,25 @@ static void update_lights(struct Intersection *intersection)
     }
 }
 
+static void spawn_vehicles(struct Intersection* intersection, int step)
+{
+    for (int i = 0; i < intersection->event_count; i++) {
+        const struct ScenarioEvent *event = &intersection->events[i];
+
+        if (event->step != step) {
+            continue;
+        }
+
+        struct Lane *lane = &intersection->approaches[event->approach].lanes[event->lane];
+
+        int added = add_vehicle(lane, i + 1, step);
+
+        if (!added) {
+            fprintf(stderr, "warning: lane full, vehicle %d dropped at step %d\n", i + 1, step);
+        }
+    }
+}
+
 void simulation_init(struct Intersection *intersection)
 {
     intersection->step = 0;
@@ -65,6 +87,7 @@ void simulation_init(struct Intersection *intersection)
     intersection->phase_timer = 0;
 
     apply_phase(intersection);
+    spawn_vehicles(intersection, 0);
 }
 
 void simulation_step(struct Intersection *intersection)
@@ -72,6 +95,7 @@ void simulation_step(struct Intersection *intersection)
     serve_green_approaches(intersection);
     update_lights(intersection);
     intersection->step++;
+    spawn_vehicles(intersection, intersection->step);
 }
 
 int validate_lane_counts(const int counts[4])

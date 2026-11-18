@@ -3,22 +3,9 @@ east_lanes: 2
 north_lanes: 3
 south_lanes: 1
 
-west_cars {
-    lane1: 1
-    lane2: 3
-}
-
-east_cars {
-    lane1: 4
-    lane2: 0
-}
-
-north_cars {
-    lane1: 2
-    lane2: 1
-    lane3: 3
-}
-
-south_cars {
-    lane1: 2
-}
+0 north 1
+0 north 3
+0 west 2
+3 east 1
+3 east 1
+7 south 1

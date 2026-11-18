@@ -4,6 +4,7 @@
 #define MAX_LANE_CAPACITY 64
 #define MIN_LANES 1
 #define MAX_LANES 3
+#define MAX_EVENTS 1000
 
 enum ApproachId { NORTH, SOUTH, EAST, WEST };
 
@@ -29,10 +30,18 @@ struct Approach {
     enum LightState light;
 };
 
+struct ScenarioEvent {
+    int step;
+    enum ApproachId approach;
+    int lane;  // starts from 0
+};
+
 struct Intersection {
     struct Approach approaches[4];
     int step;
     int total_served;
     enum Phase phase;
     int phase_timer;
+    struct ScenarioEvent events[MAX_EVENTS];
+    int event_count;
 };

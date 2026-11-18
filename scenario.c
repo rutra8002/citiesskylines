@@ -1,6 +1,4 @@
-
 #include "scenario.h"
-#include "lane.h"
 #include "simulation.h"
 #include "render.h"
 
@@ -8,68 +6,107 @@
 #include <string.h>
 
 #define BUFFER_SIZE 100
+#define NAME_SIZE 16
 
-void scenario_load(const char *path, struct Intersection *intersection)
+static const char *const approach_names[4] = { "north", "south", "east", "west" };
+
+static int approach_from_name(const char *name)
+{
+    for (int i = 0; i < 4; i++) {
+        if (strcmp(name, approach_names[i]) == 0) {
+            return i;
+        }
+    }
+    return -1;
+}
+
+static int is_blank(const char *line)
+{
+    return line[strspn(line, " \t\r\n")] == '\0';
+}
+
+static int fail(int line_number, const char *message)
+{
+    fprintf(stderr, "scenario error, line %d: %s\n", line_number, message);
+    return 0;
+}
+
+static int read_lane_count(struct Intersection *intersection, int line_number, const char *name, int value)
+{
+    int approach = approach_from_name(name);
+
+    if (approach == -1) {
+        return fail(line_number, "unknown approach in lane count");
+    }
+    if (value < MIN_LANES || value > MAX_LANES) {
+        render_lane_count_error(approach, value);
+        return 0;
+    }
+    intersection->approaches[approach].lane_count = value;
+    return 1;
+}
+
+static int read_event(struct Intersection *intersection, int line_number, int step, const char *name, int lane)
+{
+    int approach = approach_from_name(name);
+
+    if (approach == -1) {
+        return fail(line_number, "unknown approach (use north/south/east/west)");
+    }
+    if (step < 0) {
+        return fail(line_number, "step must not be negative");
+    }
+    if (lane < 1 || lane > intersection->approaches[approach].lane_count) {
+        return fail(line_number, "lane number out of range for this approach");
+    }
+    if (intersection->event_count >= MAX_EVENTS) {
+        return fail(line_number, "too many vehicles in scenario");
+    }
+
+    struct ScenarioEvent *event = &intersection->events[intersection->event_count++];
+    event->step = step;
+    event->approach = (enum ApproachId)approach;
+    event->lane = lane - 1;
+    return 1;
+}
+
+int scenario_load(const char *path, struct Intersection *intersection)
 {
     FILE *file = fopen(path, "r");
 
-    char line[BUFFER_SIZE];
-
-    int value;
-    int next_id = 1;
-    int current_direction = -1;
-
     if (file == NULL) {
-        printf("Cannot open scenario file.\n");
-        return;
+        fprintf(stderr, "error: cannot open scenario file '%s'\n", path);
+        return 0;
     }
+
+    char line[BUFFER_SIZE];
+    char name[NAME_SIZE];
+    int value, lane;
+    int line_number = 0;
 
     while (fgets(line, sizeof(line), file) != NULL) {
+        line_number++;
 
-        if (strstr(line, "west_lanes:") != NULL) {
-            sscanf(line, "west_lanes: %d", &intersection->approaches[WEST].lane_count);
-        }
-        else if (strstr(line, "east_lanes:") != NULL) {
-            sscanf(line, "east_lanes: %d", &intersection->approaches[EAST].lane_count);
-        }
-        else if (strstr(line, "north_lanes:") != NULL) {
-            sscanf(line, "north_lanes: %d", &intersection->approaches[NORTH].lane_count);
-        }
-        else if (strstr(line, "south_lanes:") != NULL) {
-            sscanf(line, "south_lanes: %d", &intersection->approaches[SOUTH].lane_count);
+        if (is_blank(line)) {
+            continue;
         }
 
-        else if (strstr(line, "west_cars") != NULL) {
-            current_direction = WEST;
-        }
-        else if (strstr(line, "east_cars") != NULL) {
-            current_direction = EAST;
-        }
-        else if (strstr(line, "north_cars") != NULL) {
-            current_direction = NORTH;
-        }
-        else if (strstr(line, "south_cars") != NULL) {
-            current_direction = SOUTH;
+        int is_gut;
+
+        if (sscanf(line, "%15[a-z]_lanes: %d", name, &value) == 2) {
+            is_gut = read_lane_count(intersection, line_number, name, value);
+        } else if (sscanf(line, "%d %15s %d", &value, name, &lane) == 3) {
+            is_gut = read_event(intersection, line_number, value, name, lane);
+        } else {
+            is_gut = fail(line_number, "invalid line");
         }
 
-        else if (strstr(line, "}") != NULL) {
-            current_direction = -1;
-        }
-
-        else if (current_direction != -1) {
-            int lane;
-
-            if (sscanf(line, " lane%d: %d", &lane, &value) == 2) { // were those two thingies read correctly?
-                for (int i = 0; i < value; i++) {
-                    add_vehicle(
-                        &intersection->approaches[current_direction].lanes[lane - 1],
-                        next_id++,
-                        0
-                    );
-                }
-            }
+        if (!is_gut) {
+            fclose(file);
+            return 0;
         }
     }
+    fclose(file);
 
     int lanes_per_approach[4] = {
         [NORTH] = intersection->approaches[NORTH].lane_count,
@@ -78,11 +115,11 @@ void scenario_load(const char *path, struct Intersection *intersection)
         [WEST] = intersection->approaches[WEST].lane_count
     };
 
-    int is_invalid = validate_lane_counts(lanes_per_approach);
+    int invalid = validate_lane_counts(lanes_per_approach);
 
-    if (is_invalid != -1) {
-        render_lane_count_error(is_invalid, lanes_per_approach[is_invalid]);
+    if (invalid != -1) {
+        render_lane_count_error(invalid, lanes_per_approach[invalid]);
+        return 0;
     }
-
-    fclose(file);
+    return 1;
 }
