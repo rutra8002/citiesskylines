@@ -3,6 +3,10 @@
 #include "render.h"
 #include "lane.h"
 
+#define COLOR_RESET "\x1b[0m"
+#define CAR_GREEN   "\x1b[32m◆" COLOR_RESET
+#define CAR_RED     "\x1b[31m◆" COLOR_RESET
+
 #define COLUMNS (2 * (ARM_H + LANE_COLS * MAX_LANES) + 1)
 #define ROWS (2 * (ARM_V + LANE_ROWS * MAX_LANES) + 1)
 
@@ -154,9 +158,16 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
     }
 }
 
-static void draw_lane(const struct IntersectionBox *box, enum ApproachId id, int lane, int count)
+static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, int count)
 {
     int limit;
+    const char *car;
+
+    if (light == GREEN) {
+        car = CAR_GREEN;
+    } else {
+        car = CAR_RED;
+    }
 
     if (id == NORTH || id == SOUTH) {
         limit = ARM_V - 1;
@@ -171,16 +182,16 @@ static void draw_lane(const struct IntersectionBox *box, enum ApproachId id, int
     for (int i = 0; i < count; i++) {
         switch (id) {
         case NORTH:
-            put(box->left + LANE_COLS * lane + LANE_COLS / 2, box->top - 1 - i, "◆");
+            put(box->left + LANE_COLS * lane + LANE_COLS / 2, box->top - 1 - i, car);
             break;
         case SOUTH:
-            put(box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 + i, "◆");
+            put(box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 + i, car);
             break;
         case WEST:
-            put(box->left - CAR_SPACING - i * CAR_SPACING + 1, box->bottom - 1 - LANE_ROWS * lane, "◆");
+            put(box->left - CAR_SPACING - i * CAR_SPACING + 1, box->bottom - 1 - LANE_ROWS * lane, car);
             break;
         case EAST:
-            put(box->right + CAR_SPACING + i * CAR_SPACING - 1, box->top + 1 + LANE_ROWS * lane, "◆");
+            put(box->right + CAR_SPACING + i * CAR_SPACING - 1, box->top + 1 + LANE_ROWS * lane, car);
             break;
         }
     }
@@ -216,8 +227,7 @@ void render_draw(const struct Intersection* intersection)
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
-            draw_lane(&box, (enum ApproachId)i, l,
-                      count_vehicles(&approach->lanes[l]));
+            draw_cars(&box, (enum ApproachId)i, l, approach->light, count_vehicles(&approach->lanes[l]));
         }
     }
 
