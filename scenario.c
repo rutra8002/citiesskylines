@@ -70,6 +70,32 @@ static int read_event(struct Intersection *intersection, int line_number, int st
     return 1;
 }
 
+
+
+static int read_seed(struct Intersection *intersection, int line_number, int value)
+{
+    if (value < 0) {
+        return fail(line_number, "seed must not be negative");
+    }
+    intersection->seed = (unsigned int)value;
+    return 1;
+}
+
+static int read_traffic(struct Intersection *intersection, int line_number, const char *name, double value)
+{
+    int approach = approach_from_name(name);
+
+    if (approach == -1) {
+        return fail(line_number, "unknown approach in traffic probability");
+    }
+    if (value < 0.0 || value > 1.0) {
+        return fail(line_number, "traffic probability must be between 0 and 1");
+    }
+    intersection->spawn_probability[approach] = value;
+    return 1;
+}
+
+
 int scenario_load(const char *path, struct Intersection *intersection)
 {
     FILE *file = fopen(path, "r");
@@ -82,6 +108,7 @@ int scenario_load(const char *path, struct Intersection *intersection)
     char line[BUFFER_SIZE];
     char name[NAME_SIZE];
     int value, lane;
+    double probability;
     int line_number = 0;
 
     while (fgets(line, sizeof(line), file) != NULL) {
@@ -95,6 +122,10 @@ int scenario_load(const char *path, struct Intersection *intersection)
 
         if (sscanf(line, "%15[a-z]_lanes: %d", name, &value) == 2) {
             is_gut = read_lane_count(intersection, line_number, name, value);
+        } else if (sscanf(line, "%15[a-z]_traffic: %lf", name, &probability) == 2) {
+            is_gut = read_traffic(intersection, line_number, name, probability);
+        } else if (sscanf(line, "seed: %d", &value) == 1) {
+            is_gut = read_seed(intersection, line_number, value);
         } else if (sscanf(line, "%d %15s %d", &value, name, &lane) == 3) {
             is_gut = read_event(intersection, line_number, value, name, lane);
         } else {

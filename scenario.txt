@@ -3,6 +3,12 @@ east_lanes: 2
 north_lanes: 3
 south_lanes: 1
 
+seed: 42
+north_traffic: 0.2
+south_traffic: 0.2
+east_traffic: 0.2
+west_traffic: 0.2
+
 0 north 1
 0 north 3
 0 west 2

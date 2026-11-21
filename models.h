@@ -44,4 +44,7 @@ struct Intersection {
     int phase_timer;
     struct ScenarioEvent events[MAX_EVENTS];
     int event_count;
+    unsigned int seed;
+    double spawn_probability[4];
+    int next_vehicle_id;            // id for the next randomly generated vehicle
 };

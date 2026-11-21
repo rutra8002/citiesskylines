@@ -1,6 +1,7 @@
 #include "simulation.h"
 #include "lane.h"
 #include <stdio.h>
+#include <stdlib.h>
 
 //changers light besed on phase
 static void apply_phase(struct Intersection *intersection)
@@ -79,15 +80,38 @@ static void spawn_vehicles(struct Intersection* intersection, int step)
     }
 }
 
+static void spawn_random_vehicles(struct Intersection *intersection, int step)
+{
+    for (int i = 0; i < 4; i++) {
+        struct Approach *approach = &intersection->approaches[i];
+
+        double roll = (double)rand() / ((double)RAND_MAX + 1.0);
+
+        if (roll >= intersection->spawn_probability[i]) {
+            continue;
+        }
+
+        int lane_index = rand() % approach->lane_count;
+        int id = intersection->next_vehicle_id++;
+
+        if (!add_vehicle(&approach->lanes[lane_index], id, step)) {
+            fprintf(stderr, "warning: lane full, vehicle %d dropped at step %d\n", id, step);
+        }
+    }
+}
+
 void simulation_init(struct Intersection *intersection)
 {
     intersection->step = 0;
     intersection->total_served = 0;
     intersection->phase = PHASE_NS;
     intersection->phase_timer = 0;
+    intersection->next_vehicle_id = intersection->event_count + 1;
+    srand(intersection->seed);
 
     apply_phase(intersection);
     spawn_vehicles(intersection, 0);
+    spawn_random_vehicles(intersection, 0);
 }
 
 void simulation_step(struct Intersection *intersection)
@@ -96,6 +120,7 @@ void simulation_step(struct Intersection *intersection)
     update_lights(intersection);
     intersection->step++;
     spawn_vehicles(intersection, intersection->step);
+    spawn_random_vehicles(intersection, intersection->step);
 }
 
 int validate_lane_counts(const int counts[4])
