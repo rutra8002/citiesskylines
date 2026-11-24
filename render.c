@@ -195,16 +195,6 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
     }
 }
 
-static int approach_queue_length(const struct Approach *approach)
-{
-    int sum = 0;
-
-    for (int l = 0; l < approach->lane_count; l++) {
-        sum += count_vehicles(&approach->lanes[l]);
-    }
-    return sum;
-}
-
 static void print_frame(int first_row, int last_row)
 {
     for (int y = first_row; y <= last_row; y++) {
@@ -276,18 +266,26 @@ void render_unknown_command(void)
 
 void render_summary(const struct Intersection *intersection)
 {
+    const struct Stats *stats = &intersection->stats;
     int waiting = 0;
 
     printf("\n=== summary ===\n");
     printf("steps simulated: %d\n", intersection->step);
     printf("vehicles served: %d\n", intersection->total_served);
-    printf("vehicles left:\n");
+
+    if (intersection->total_served > 0) {
+        printf("average wait:    %.2f steps\n", (double)stats->total_wait / intersection->total_served);
+    } else {
+        printf("average wait:    NaN (no vehicle served)\n");
+    }
+
+    printf("\n%-6s %7s %5s %9s\n", "", "served", "left", "max queue");
 
     for (int i = 0; i < 4; i++) {
         int length = approach_queue_length(&intersection->approaches[i]);
 
-        printf("%-6s %d\n", approach_names[i], length);
+        printf("%-6s %7d %5d %9d\n", approach_names[i], stats->served[i], length, stats->max_queue[i]);
         waiting += length;
     }
-    printf("still waiting: %d\n", waiting);
+    printf("\nstill waiting: %d\n", waiting);
 }

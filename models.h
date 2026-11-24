@@ -45,6 +45,12 @@ struct Config {
     double spawn_probability[4];
 };
 
+struct Stats {
+    int served[4];
+    long total_wait;
+    int max_queue[4];
+};
+
 struct Intersection {
     struct Approach approaches[4];
     int step;
@@ -52,4 +58,5 @@ struct Intersection {
     enum Phase phase;
     int phase_timer;
     int next_vehicle_id;            // id for the next randomly generated vehicle
+    struct Stats stats;
 };

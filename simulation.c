@@ -34,6 +34,8 @@ static void serve_green_approaches(struct Intersection *intersection)
 
             if (remove_vehicle(&approach->lanes[l], &served)) {
                 intersection->total_served++;
+                intersection->stats.served[i]++;
+                intersection->stats.total_wait += intersection->step - served.arrival_step;
             }
         }
     }
@@ -93,6 +95,17 @@ static void spawn_random_vehicles(struct Intersection *intersection, const struc
     }
 }
 
+static void update_max_queues(struct Intersection *intersection)
+{
+    for (int i = 0; i < 4; i++) {
+        int length = approach_queue_length(&intersection->approaches[i]);
+
+        if (length > intersection->stats.max_queue[i]) {
+            intersection->stats.max_queue[i] = length;
+        }
+    }
+}
+
 void simulation_init(struct Intersection *intersection, const struct Config *config)
 {
     for (int i = 0; i < 4; i++) {
@@ -104,11 +117,13 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
     intersection->phase = PHASE_NS;
     intersection->phase_timer = 0;
     intersection->next_vehicle_id = config->event_count + 1;
+    intersection->stats = (struct Stats){0};
     srand(config->seed);
 
     apply_phase(intersection);
     spawn_vehicles(intersection, config, 0);
     spawn_random_vehicles(intersection, config, 0);
+    update_max_queues(intersection);
 }
 
 void simulation_step(struct Intersection *intersection, const struct Config *config)
@@ -118,4 +133,5 @@ void simulation_step(struct Intersection *intersection, const struct Config *con
     intersection->step++;
     spawn_vehicles(intersection, config, intersection->step);
     spawn_random_vehicles(intersection, config, intersection->step);
+    update_max_queues(intersection);
 }

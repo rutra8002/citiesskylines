@@ -32,3 +32,13 @@ int remove_vehicle(struct Lane *lane, struct Vehicle *removed)
 
     return 1;
 }
+
+int approach_queue_length(const struct Approach *approach)
+{
+    int sum = 0;
+
+    for (int l = 0; l < approach->lane_count; l++) {
+        sum += count_vehicles(&approach->lanes[l]);
+    }
+    return sum;
+}
