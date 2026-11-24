@@ -2,4 +2,4 @@
 
 #include "models.h"
 
-int scenario_load(const char *path, struct Intersection *intersection);
+int scenario_load(const char *path, struct Config *config);

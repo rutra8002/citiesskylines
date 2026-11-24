@@ -3,7 +3,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-//changers light besed on phase
 static void apply_phase(struct Intersection *intersection)
 {
     enum LightState ns_light = RED;
@@ -21,7 +20,6 @@ static void apply_phase(struct Intersection *intersection)
     intersection->approaches[WEST].light = ew_light;
 }
 
-//first car is removed when green
 static void serve_green_approaches(struct Intersection *intersection)
 {
     for (int i = 0; i < 4; i++) {
@@ -34,16 +32,13 @@ static void serve_green_approaches(struct Intersection *intersection)
         for (int l = 0; l < approach->lane_count; l++) {
             struct Vehicle served;
 
-            int removed = remove_vehicle(&approach->lanes[l], &served);
-
-            if (removed) {
+            if (remove_vehicle(&approach->lanes[l], &served)) {
                 intersection->total_served++;
             }
         }
     }
 }
 
-//changes phases if timer is over greenduration
 static void update_lights(struct Intersection *intersection)
 {
     intersection->phase_timer++;
@@ -61,10 +56,10 @@ static void update_lights(struct Intersection *intersection)
     }
 }
 
-static void spawn_vehicles(struct Intersection* intersection, int step)
+static void spawn_vehicles(struct Intersection *intersection, const struct Config *config, int step)
 {
-    for (int i = 0; i < intersection->event_count; i++) {
-        const struct ScenarioEvent *event = &intersection->events[i];
+    for (int i = 0; i < config->event_count; i++) {
+        const struct ScenarioEvent *event = &config->events[i];
 
         if (event->step != step) {
             continue;
@@ -72,22 +67,20 @@ static void spawn_vehicles(struct Intersection* intersection, int step)
 
         struct Lane *lane = &intersection->approaches[event->approach].lanes[event->lane];
 
-        int added = add_vehicle(lane, i + 1, step);
-
-        if (!added) {
+        if (!add_vehicle(lane, i + 1, step)) {
             fprintf(stderr, "warning: lane full, vehicle %d dropped at step %d\n", i + 1, step);
         }
     }
 }
 
-static void spawn_random_vehicles(struct Intersection *intersection, int step)
+static void spawn_random_vehicles(struct Intersection *intersection, const struct Config *config, int step)
 {
     for (int i = 0; i < 4; i++) {
         struct Approach *approach = &intersection->approaches[i];
 
-        double roll = (double)rand() / ((double)RAND_MAX + 1.0);
+        double roll = (double)rand() / ((double)RAND_MAX + 1.0);  // in [0, 1)
 
-        if (roll >= intersection->spawn_probability[i]) {
+        if (roll >= config->spawn_probability[i]) {
             continue;
         }
 
@@ -100,35 +93,29 @@ static void spawn_random_vehicles(struct Intersection *intersection, int step)
     }
 }
 
-void simulation_init(struct Intersection *intersection)
+void simulation_init(struct Intersection *intersection, const struct Config *config)
 {
+    for (int i = 0; i < 4; i++) {
+        intersection->approaches[i].lane_count = config->lane_count[i];
+    }
+
     intersection->step = 0;
     intersection->total_served = 0;
     intersection->phase = PHASE_NS;
     intersection->phase_timer = 0;
-    intersection->next_vehicle_id = intersection->event_count + 1;
-    srand(intersection->seed);
+    intersection->next_vehicle_id = config->event_count + 1;
+    srand(config->seed);
 
     apply_phase(intersection);
-    spawn_vehicles(intersection, 0);
-    spawn_random_vehicles(intersection, 0);
+    spawn_vehicles(intersection, config, 0);
+    spawn_random_vehicles(intersection, config, 0);
 }
 
-void simulation_step(struct Intersection *intersection)
+void simulation_step(struct Intersection *intersection, const struct Config *config)
 {
     serve_green_approaches(intersection);
     update_lights(intersection);
     intersection->step++;
-    spawn_vehicles(intersection, intersection->step);
-    spawn_random_vehicles(intersection, intersection->step);
-}
-
-int validate_lane_counts(const int counts[4])
-{
-    for (int i = 0; i < 4; i++) {
-        if (counts[i] < MIN_LANES || counts[i] > MAX_LANES) {
-            return i;
-        }
-    }
-    return -1;
+    spawn_vehicles(intersection, config, intersection->step);
+    spawn_random_vehicles(intersection, config, intersection->step);
 }

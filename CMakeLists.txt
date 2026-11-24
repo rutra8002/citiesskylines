@@ -13,7 +13,8 @@ add_executable(sim main.c
         simulation.c
         simulation.h
         scenario.h
-        scenario.c)
+        scenario.c
+        models.c)
 target_compile_options(sim PRIVATE -Wall -Wextra)
 
 configure_file(

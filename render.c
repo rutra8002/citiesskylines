@@ -28,8 +28,6 @@ struct IntersectionBox {
 
 static const char* frame[ROWS][COLUMNS];
 
-static const char *const approach_names[4] = { "north", "south", "east", "west" };
-
 static void put(int x, int y, const char *symbol)
 {
     if (x >= 0 && x < COLUMNS && y >= 0 && y < ROWS) {
@@ -197,6 +195,16 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
     }
 }
 
+static int approach_queue_length(const struct Approach *approach)
+{
+    int sum = 0;
+
+    for (int l = 0; l < approach->lane_count; l++) {
+        sum += count_vehicles(&approach->lanes[l]);
+    }
+    return sum;
+}
+
 static void print_frame(int first_row, int last_row)
 {
     for (int y = first_row; y <= last_row; y++) {
@@ -247,15 +255,12 @@ void render_draw(const struct Intersection* intersection)
         } else {
             light = "red";
         }
-        int sum=0;
-        for (int l = 0; l < approach->lane_count; l++) {
-            sum += count_vehicles(&approach->lanes[l]);
-        }
         printf("    %-6s %-5s lanes %d   cars %d\n",
-               approach_names[i],
-               light, approach->lane_count, sum);
+           approach_names[i],
+           light, approach->lane_count, approach_queue_length(approach));
+        }
     }
-}
+
 
 int render_read_command(char *command)
 {
@@ -268,15 +273,6 @@ void render_unknown_command(void)
     printf("unknown command, use 'n' or 'q'\n");
 }
 
-static int approach_queue_length(const struct Approach *approach)
-{
-    int sum = 0;
-
-    for (int l = 0; l < approach->lane_count; l++) {
-        sum += count_vehicles(&approach->lanes[l]);
-    }
-    return sum;
-}
 
 void render_summary(const struct Intersection *intersection)
 {
@@ -294,10 +290,4 @@ void render_summary(const struct Intersection *intersection)
         waiting += length;
     }
     printf("still waiting: %d\n", waiting);
-}
-
-void render_lane_count_error(int approach, int value)
-{
-    fprintf(stderr, "error: invalid lane count %d for approach '%s' (allowed: %d-%d)\n",
-            value, approach_names[approach], MIN_LANES, MAX_LANES);
 }

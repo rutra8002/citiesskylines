@@ -12,6 +12,8 @@ enum LightState { RED, GREEN };
 
 enum Phase { PHASE_NS, PHASE_EW };  // fore gren light
 
+extern const char *const approach_names[4];
+
 struct Vehicle {
     int id;
     int arrival_step;
@@ -22,7 +24,6 @@ struct Lane {
     struct Vehicle vehicles[MAX_LANE_CAPACITY];
     int count;
 };
-
 
 struct Approach {
     struct Lane lanes[MAX_LANES];
@@ -36,15 +37,19 @@ struct ScenarioEvent {
     int lane;  // starts from 0
 };
 
+struct Config {
+    int lane_count[4];
+    struct ScenarioEvent events[MAX_EVENTS];
+    int event_count;
+    unsigned int seed;
+    double spawn_probability[4];
+};
+
 struct Intersection {
     struct Approach approaches[4];
     int step;
     int total_served;
     enum Phase phase;
     int phase_timer;
-    struct ScenarioEvent events[MAX_EVENTS];
-    int event_count;
-    unsigned int seed;
-    double spawn_probability[4];
     int next_vehicle_id;            // id for the next randomly generated vehicle
 };
