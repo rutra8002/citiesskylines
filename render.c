@@ -207,7 +207,7 @@ void render_shutdown()
     endwin();
 }
 
-void render_draw(const struct Intersection *intersection)
+void render_draw(const struct Intersection *intersection, bool running)
 {
     struct IntersectionBox box = compute_intersection_box(intersection);
     int last_row = box.bottom + ARM_V;
@@ -215,7 +215,7 @@ void render_draw(const struct Intersection *intersection)
     erase();
 
     mvprintw(0, 0, "skrzyzowanie rutera");
-    mvprintw(1, 0, "step %d   served %d", intersection->step, intersection->total_served);
+    mvprintw(1, 0, "step %d   served %d   [%s]", intersection->step, intersection->total_served, running ? "AUTO" : "PAUSED");
 
     draw_road(&box);
     draw_lane_lines(&box, intersection);
@@ -250,15 +250,21 @@ void render_draw(const struct Intersection *intersection)
         printw(" lanes %d   cars %d", approach->lane_count, approach_queue_length(approach));
     }
 
-    mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] next step   [q] quit");
+    mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] step   [a] auto   [p] pause   [q] quit");
 
     refresh();
 }
 
-void render_read_command(char *command)
+void render_read_command(char *command, int timeout_ms)
 {
+    timeout(timeout_ms);  // getch waits at most timeout_ms
     int key = getch();
-    *command = (char)key;
+
+    if (key == ERR) {
+        *command = NULLCHAR;
+    } else {
+        *command = (char)key;
+    }
 }
 
 
