@@ -35,8 +35,7 @@ static int read_lane_count(struct Config *config, int line_number, const char *n
         return fail(line_number, "unknown approach in lane count");
     }
     if (value < MIN_LANES || value > MAX_LANES) {
-        fprintf(stderr, "scenario error, line %d: lane count %d for approach '%s' out of range (allowed: %d-%d)\n",
-                line_number, value, approach_names[approach], MIN_LANES, MAX_LANES);
+        fprintf(stderr, "scenario error, line %d: lane count %d for approach '%s' out of range (allowed: %d-%d)\n", line_number, value, approach_names[approach], MIN_LANES, MAX_LANES);
         return 0;
     }
     config->lane_count[approach] = value;
@@ -80,8 +79,7 @@ static int read_seed(struct Config *config, int line_number, int value)
 static int read_light_duration(struct Config *config, int line_number, int value)
 {
     if (value < 1 || value > MAX_LIGHT_DURATION) {
-        fprintf(stderr, "scenario error, line %d: light duration %d out of range (allowed: 1-%d)\n",
-                line_number, value, MAX_LIGHT_DURATION);
+        fprintf(stderr, "scenario error, line %d: light duration %d out of range (allowed: 1-%d)\n", line_number, value, MAX_LIGHT_DURATION);
         return 0;
     }
     config->light_duration = value;
@@ -106,8 +104,7 @@ static int check_lane_counts_set(const struct Config *config)
 {
     for (int i = 0; i < 4; i++) {
         if (config->lane_count[i] == 0) {
-            fprintf(stderr, "scenario error: missing lane count for approach '%s' (use %s_lanes: N)\n",
-                    approach_names[i], approach_names[i]);
+            fprintf(stderr, "scenario error: missing lane count for approach '%s' (use %s_lanes: N)\n", approach_names[i], approach_names[i]);
             return 0;
         }
     }
@@ -121,8 +118,7 @@ static int check_events(const struct Config *config)
         int lanes = config->lane_count[event->approach];
 
         if (event->lane >= lanes) {
-            fprintf(stderr, "scenario error: vehicle %d (step %d): lane %d does not exist on approach '%s' (it has %d)\n",
-                    i + 1, event->step, event->lane + 1, approach_names[event->approach], lanes);
+            fprintf(stderr, "scenario error: vehicle %d (step %d): lane %d does not exist on approach '%s' (it has %d)\n", i + 1, event->step, event->lane + 1, approach_names[event->approach], lanes);
             return 0;
         }
     }
