@@ -1,5 +1,7 @@
 #pragma once
 
+#define TICK_MS 500
+
 #define DEFAULT_LIGHT_DURATION 10
 #define MAX_LIGHT_DURATION 100
 #define MAX_LANE_CAPACITY 64

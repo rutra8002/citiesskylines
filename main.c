@@ -5,7 +5,6 @@
 
 #include <stdio.h>
 
-#define TICK_MS 500
 
 int main(int argc, char **argv)
 {
@@ -35,7 +34,7 @@ int main(int argc, char **argv)
     render_draw(&intersection, running);
 
     while (true) {
-        render_read_command(&command, running);
+        render_read_command(&command, running ? TICK_MS : -1);
 
         if (command == 'q') {
             break;
