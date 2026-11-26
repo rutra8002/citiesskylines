@@ -77,6 +77,17 @@ static int read_seed(struct Config *config, int line_number, int value)
     return 1;
 }
 
+static int read_light_duration(struct Config *config, int line_number, int value)
+{
+    if (value < 1 || value > MAX_LIGHT_DURATION) {
+        fprintf(stderr, "scenario error, line %d: light duration %d out of range (allowed: 1-%d)\n",
+                line_number, value, MAX_LIGHT_DURATION);
+        return 0;
+    }
+    config->light_duration = value;
+    return 1;
+}
+
 static int read_traffic(struct Config *config, int line_number, const char *name, double value)
 {
     int approach = approach_from_name(name);
@@ -145,6 +156,11 @@ static int parse_line(struct Config *config, const char *line, int line_number)
         return read_event(config, line_number, value, name, lane);
     }
 
+    used = 0;
+    if (sscanf(line, "light_duration: %d %n", &value, &used) == 1 && is_blank(line + used)) {
+        return read_light_duration(config, line_number, value);
+    }
+
     return fail(line_number, "invalid line");
 }
 
@@ -179,6 +195,10 @@ int scenario_load(const char *path, struct Config *config)
         }
     }
     fclose(file);
+
+    if (config->light_duration == 0) {
+        config->light_duration = DEFAULT_LIGHT_DURATION;
+    }
 
     return check_lane_counts_set(config) && check_events(config);
 }

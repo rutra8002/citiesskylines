@@ -41,11 +41,11 @@ static void serve_green_approaches(struct Intersection *intersection)
     }
 }
 
-static void update_lights(struct Intersection *intersection)
+static void update_lights(struct Intersection *intersection, const struct Config *config)
 {
     intersection->phase_timer++;
 
-    if (intersection->phase_timer >= LIGHT_DURATION) {
+    if (intersection->phase_timer >= config->light_duration) {
         intersection->phase_timer = 0;
 
         if (intersection->phase == PHASE_NS) {
@@ -129,7 +129,7 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
 void simulation_step(struct Intersection *intersection, const struct Config *config)
 {
     serve_green_approaches(intersection);
-    update_lights(intersection);
+    update_lights(intersection, config);
     intersection->step++;
     spawn_vehicles(intersection, config, intersection->step);
     spawn_random_vehicles(intersection, config, intersection->step);

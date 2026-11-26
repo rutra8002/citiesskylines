@@ -1,6 +1,7 @@
 #pragma once
 
-#define LIGHT_DURATION 10  // simulation steps
+#define DEFAULT_LIGHT_DURATION 10
+#define MAX_LIGHT_DURATION 100
 #define MAX_LANE_CAPACITY 64
 #define MIN_LANES 1
 #define MAX_LANES 3
@@ -39,6 +40,7 @@ struct ScenarioEvent {
 
 struct Config {
     int lane_count[4];
+    int light_duration;
     struct ScenarioEvent events[MAX_EVENTS];
     int event_count;
     unsigned int seed;
