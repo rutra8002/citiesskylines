@@ -28,16 +28,22 @@ int main(int argc, char **argv)
     }
 
     simulation_init(&intersection, &config);
+
+    render_init();
     render_draw(&intersection);
 
-    while (render_read_command(&command) && command != 'q') {
+    while (true) {
+        render_read_command(&command);
         if (command == 'n') {
             simulation_step(&intersection, &config);
             render_draw(&intersection);
-        } else {
-            render_unknown_command();
+        }
+        if (command == 'q') {
+            break;
         }
     }
+
+    render_shutdown();
     render_summary(&intersection);
     return 0;
 }

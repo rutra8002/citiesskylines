@@ -1,11 +1,11 @@
 #include <stdio.h>
+#include <curses.h>
 
 #include "render.h"
 #include "lane.h"
 
-#define COLOR_RESET "\x1b[0m"
-#define CAR_GREEN   "\x1b[32m◆" COLOR_RESET
-#define CAR_RED     "\x1b[31m◆" COLOR_RESET
+#define PAIR_GREEN 1
+#define PAIR_RED   2
 
 #define COLUMNS (2 * (ARM_H + LANE_COLS * MAX_LANES) + 1)
 #define ROWS (2 * (ARM_V + LANE_ROWS * MAX_LANES) + 1)
@@ -22,40 +22,26 @@
 
 #define CAR_SPACING 2
 
+#define HEADER_ROWS 3   // title, step line, blank line
+#define LEGEND_ROWS 4   // one line per approach
+
 struct IntersectionBox {
     int left, right, top, bottom;
 };
 
-static const char* frame[ROWS][COLUMNS];
-
-static void put(int x, int y, const char *symbol)
+static void put(int x, int y, chtype ch)
 {
-    if (x >= 0 && x < COLUMNS && y >= 0 && y < ROWS) {
-        frame[y][x] = symbol;
-    }
+    mvaddch(y, x, ch);
 }
 
-static void hline(int x, int y, int length, const char *symbol)
+static void draw_hline(int x, int y, int length, chtype ch)
 {
-    for (int i = 0; i < length; i++) {
-        put(x + i, y, symbol);
-    }
+    mvhline(y, x, ch, length);
 }
 
-static void vline(int x, int y, int length, const char *symbol)
+static void draw_vline(int x, int y, int length, chtype ch)
 {
-    for (int i = 0; i < length; i++) {
-        put(x, y + i, symbol);
-    }
-}
-
-static void clear_frame(void)
-{
-    for (int y = 0; y < ROWS; y++) {
-        for (int x = 0; x < COLUMNS; x++) {
-            frame[y][x] = NULL;
-        }
-    }
+    mvvline(y, x, ch, length);
 }
 
 static struct IntersectionBox compute_intersection_box(const struct Intersection *intersection)
@@ -66,6 +52,11 @@ static struct IntersectionBox compute_intersection_box(const struct Intersection
     box.right = CX + LANE_COLS * intersection->approaches[SOUTH].lane_count;
     box.top = CY - LANE_ROWS * intersection->approaches[EAST].lane_count;
     box.bottom = CY + LANE_ROWS * intersection->approaches[WEST].lane_count;
+
+    // move box down so its below header
+    int shift = HEADER_ROWS - (box.top - ARM_V);
+    box.top += shift;
+    box.bottom += shift;
 
     return box;
 }
@@ -78,40 +69,40 @@ static void draw_road(const struct IntersectionBox *box)
     int arm_right = box->right + ARM_H;
 
     // walls of the vertical road, interrupted by the horizontal road
-    vline(box->left, arm_top, box->top - arm_top + 1, "│");
-    vline(box->right, arm_top, box->top - arm_top + 1, "│");
-    vline(box->left, box->bottom, arm_bottom - box->bottom + 1, "│");
-    vline(box->right, box->bottom, arm_bottom - box->bottom + 1, "│");
+    draw_vline(box->left, arm_top, box->top - arm_top + 1, ACS_VLINE);
+    draw_vline(box->right, arm_top, box->top - arm_top + 1, ACS_VLINE);
+    draw_vline(box->left, box->bottom, arm_bottom - box->bottom + 1, ACS_VLINE);
+    draw_vline(box->right, box->bottom, arm_bottom - box->bottom + 1, ACS_VLINE);
 
     // walls of the horizontal road, interrupted by the vertical road
-    hline(arm_left, box->top, ARM_H, "─");
-    hline(box->right + 1, box->top, ARM_H, "─");
-    hline(arm_left, box->bottom, ARM_H, "─");
-    hline(box->right + 1, box->bottom, ARM_H, "─");
+    draw_hline(arm_left, box->top, ARM_H, ACS_HLINE);
+    draw_hline(box->right + 1, box->top, ARM_H, ACS_HLINE);
+    draw_hline(arm_left, box->bottom, ARM_H, ACS_HLINE);
+    draw_hline(box->right + 1, box->bottom, ARM_H, ACS_HLINE);
 
     // close off the far ends of the four arms
-    vline(arm_left, box->top, box->bottom - box->top + 1, "│");
-    vline(arm_right, box->top, box->bottom - box->top + 1, "│");
-    hline(box->left + 1, arm_top, box->right - box->left - 1, "─");
-    hline(box->left + 1, arm_bottom, box->right - box->left - 1, "─");
+    draw_vline(arm_left, box->top, box->bottom - box->top + 1, ACS_VLINE);
+    draw_vline(arm_right, box->top, box->bottom - box->top + 1, ACS_VLINE);
+    draw_hline(box->left + 1, arm_top, box->right - box->left - 1, ACS_HLINE);
+    draw_hline(box->left + 1, arm_bottom, box->right - box->left - 1, ACS_HLINE);
 
     // far corners of the vertical road
-    put(box->left, arm_top, "┌");
-    put(box->right, arm_top, "┐");
-    put(box->left, arm_bottom, "└");
-    put(box->right, arm_bottom, "┘");
+    put(box->left, arm_top, ACS_ULCORNER);
+    put(box->right, arm_top, ACS_URCORNER);
+    put(box->left, arm_bottom, ACS_LLCORNER);
+    put(box->right, arm_bottom, ACS_LRCORNER);
 
     // far corners of the horizontal road
-    put(arm_left, box->top, "┌");
-    put(arm_left, box->bottom, "└");
-    put(arm_right, box->top, "┐");
-    put(arm_right, box->bottom, "┘");
+    put(arm_left, box->top, ACS_ULCORNER);
+    put(arm_left, box->bottom, ACS_LLCORNER);
+    put(arm_right, box->top, ACS_URCORNER);
+    put(arm_right, box->bottom, ACS_LRCORNER);
 
     // where the arms meet the intersection
-    put(box->left, box->top, "┘");
-    put(box->right, box->top, "└");
-    put(box->left, box->bottom, "┐");
-    put(box->right, box->bottom, "┌");
+    put(box->left, box->top, ACS_LRCORNER);
+    put(box->right, box->top, ACS_LLCORNER);
+    put(box->left, box->bottom, ACS_URCORNER);
+    put(box->right, box->bottom, ACS_ULCORNER);
 }
 
 
@@ -129,42 +120,42 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
 
     for (int k = 1; k < north + south; k++) {
         int x = box->left + LANE_COLS * k;
-        const char *symbol;
+        chtype symbol;
 
         if (k == north) {
-            symbol = "║";
+            symbol = ACS_VLINE | A_BOLD;
         } else {
-            symbol = "|";
+            symbol = '|';
         }
 
-        vline(x, arm_top + 1, box->top - arm_top - 1, symbol);
-        vline(x, box->bottom + 1, arm_bottom - box->bottom - 1, symbol);
+        draw_vline(x, arm_top + 1, box->top - arm_top - 1, symbol);
+        draw_vline(x, box->bottom + 1, arm_bottom - box->bottom - 1, symbol);
     }
 
     for (int k = 1; k < east + west; k++) {
         int y = box->top + LANE_ROWS * k;
-        const char *symbol;
+        chtype symbol;
 
         if (k == east) {
-            symbol = "═";
+            symbol = ACS_HLINE | A_BOLD;
         } else {
-            symbol = "-";
+            symbol = '-';
         }
 
-        hline(arm_left + 1, y, box->left - arm_left - 1, symbol);
-        hline(box->right + 1, y, arm_right - box->right - 1, symbol);
+        draw_hline(arm_left + 1, y, box->left - arm_left - 1, symbol);
+        draw_hline(box->right + 1, y, arm_right - box->right - 1, symbol);
     }
 }
 
 static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, int count)
 {
     int limit;
-    const char *car;
+    chtype car;
 
     if (light == GREEN) {
-        car = CAR_GREEN;
+        car = ACS_DIAMOND | COLOR_PAIR(PAIR_GREEN);
     } else {
-        car = CAR_RED;
+        car = ACS_DIAMOND | COLOR_PAIR(PAIR_RED);
     }
 
     if (id == NORTH || id == SOUTH) {
@@ -195,29 +186,37 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
     }
 }
 
-static void print_frame(int first_row, int last_row)
+void render_init()
 {
-    for (int y = first_row; y <= last_row; y++) {
+    initscr();
+    cbreak();
+    noecho();
+    curs_set(0);
 
-        for (int x = 0; x <= COLUMNS - 1; x++) {
-            const char* symbol = frame[y][x];
-
-            if (symbol == NULL) {
-                symbol = " ";
-            }
-
-            printf("%s", symbol);
-        }
-
-        printf("\n");
+    if (has_colors()) {
+        start_color();
+        use_default_colors();
+        init_pair(PAIR_GREEN, COLOR_GREEN, -1);
+        init_pair(PAIR_RED, COLOR_RED, -1);
     }
+
 }
 
-void render_draw(const struct Intersection* intersection)
+void render_shutdown()
+{
+    endwin();
+}
+
+void render_draw(const struct Intersection *intersection)
 {
     struct IntersectionBox box = compute_intersection_box(intersection);
+    int last_row = box.bottom + ARM_V;
 
-    clear_frame();
+    erase();
+
+    mvprintw(0, 0, "skrzyzowanie rutera");
+    mvprintw(1, 0, "step %d   served %d", intersection->step, intersection->total_served);
+
     draw_road(&box);
     draw_lane_lines(&box, intersection);
 
@@ -229,39 +228,39 @@ void render_draw(const struct Intersection* intersection)
         }
     }
 
-    printf("skrzyżowanie rutera\n");
-    printf("step %d   served %d\n\n",
-           intersection->step, intersection->total_served);
+    int y = last_row + 2;
 
-    print_frame(box.top - ARM_V, box.bottom + ARM_V);
-
-    printf("\n");
     for (int i = 0; i < 4; i++) {
-        const struct Approach* approach = &intersection->approaches[i];
-        const char* light;
+        const struct Approach *approach = &intersection->approaches[i];
+        const char *light;
+        short pair;
 
         if (approach->light == GREEN) {
             light = "green";
+            pair = PAIR_GREEN;
         } else {
             light = "red";
+            pair = PAIR_RED;
         }
-        printf("    %-6s %-5s lanes %d   cars %d\n",
-           approach_names[i],
-           light, approach->lane_count, approach_queue_length(approach));
-        }
+
+        mvprintw(y + i, 4, "%-6s ", approach_names[i]);
+        attron(COLOR_PAIR(pair));
+        printw("%-5s", light);
+        attroff(COLOR_PAIR(pair));
+        printw(" lanes %d   cars %d", approach->lane_count, approach_queue_length(approach));
     }
 
+    mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] next step   [q] quit");
 
-int render_read_command(char *command)
-{
-    printf("\ncommands: [n] next step   [q] quit\n> ");
-    return scanf(" %c", command) == 1;
+    refresh();
 }
 
-void render_unknown_command(void)
+void render_read_command(char *command)
 {
-    printf("unknown command, use 'n' or 'q'\n");
+    int key = getch();
+    *command = (char)key;
 }
+
 
 
 void render_summary(const struct Intersection *intersection)

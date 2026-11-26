@@ -1,8 +1,11 @@
 cmake_minimum_required(VERSION 3.10)
 project(citiesskylines C)
 
-set(CMAKE_C_STANDARD 99)
+set(CMAKE_C_STANDARD 23)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+
+set(CURSES_NEED_NCURSES TRUE)
+find_package(Curses REQUIRED)
 
 add_executable(sim main.c
         render.c
@@ -15,6 +18,8 @@ add_executable(sim main.c
         scenario.h
         scenario.c
         models.c)
+target_include_directories(sim PRIVATE ${CURSES_INCLUDE_DIRS})
+target_link_libraries(sim PRIVATE ${CURSES_LIBRARIES})
 target_compile_options(sim PRIVATE -Wall -Wextra)
 
 configure_file(
