@@ -17,7 +17,9 @@ add_executable(sim main.c
         simulation.h
         scenario.h
         scenario.c
-        models.c)
+        models.c
+        save.c
+        save.h)
 target_include_directories(sim PRIVATE ${CURSES_INCLUDE_DIRS})
 target_link_libraries(sim PRIVATE ${CURSES_LIBRARIES})
 target_compile_options(sim PRIVATE -Wall -Wextra)

@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-static void apply_phase(struct Intersection *intersection)
+void simulation_apply_phase(struct Intersection *intersection)
 {
     enum LightState ns_light = RED;
     enum LightState ew_light = RED;
@@ -54,7 +54,7 @@ static void update_lights(struct Intersection *intersection, const struct Config
             intersection->phase = PHASE_NS;
         }
 
-        apply_phase(intersection);
+        simulation_apply_phase(intersection);
     }
 }
 
@@ -120,7 +120,7 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
     intersection->stats = (struct Stats){0};
     srand(config->seed);
 
-    apply_phase(intersection);
+    simulation_apply_phase(intersection);
     spawn_vehicles(intersection, config, 0);
     spawn_random_vehicles(intersection, config, 0);
     update_max_queues(intersection);

@@ -4,3 +4,4 @@
 
 void simulation_init(struct Intersection *intersection, const struct Config *config);
 void simulation_step(struct Intersection *intersection, const struct Config *config);
+void simulation_apply_phase(struct Intersection *intersection);
