@@ -81,12 +81,14 @@ static void spawn_random_vehicles(struct Intersection *intersection, const struc
         struct Approach *approach = &intersection->approaches[i];
 
         double roll = (double)rand() / ((double)RAND_MAX + 1.0);  // in [0, 1)
+        intersection->rand_calls++;
 
         if (roll >= config->spawn_probability[i]) {
             continue;
         }
 
         int lane_index = rand() % approach->lane_count;
+        intersection->rand_calls++;
         int id = intersection->next_vehicle_id++;
 
         if (!add_vehicle(&approach->lanes[lane_index], id, step)) {
@@ -118,6 +120,7 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
     intersection->phase_timer = 0;
     intersection->next_vehicle_id = config->event_count + 1;
     intersection->stats = (struct Stats){0};
+    intersection->rand_calls = 0;
     srand(config->seed);
 
     simulation_apply_phase(intersection);
@@ -134,4 +137,19 @@ void simulation_step(struct Intersection *intersection, const struct Config *con
     spawn_vehicles(intersection, config, intersection->step);
     spawn_random_vehicles(intersection, config, intersection->step);
     update_max_queues(intersection);
+}
+
+// continues a simulation whose state was loaded from a save file
+void simulation_resume(struct Intersection *intersection, const struct Config *config)
+{
+    for (int i = 0; i < 4; i++) {
+        intersection->approaches[i].lane_count = config->lane_count[i];
+    }
+
+    srand(config->seed);
+    for (long i = 0; i < intersection->rand_calls; i++) {
+        rand();  // replay
+    }
+
+    simulation_apply_phase(intersection);
 }

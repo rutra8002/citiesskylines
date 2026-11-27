@@ -250,7 +250,7 @@ void render_draw(const struct Intersection *intersection, bool running, const ch
         printw(" lanes %d   cars %d", approach->lane_count, approach_queue_length(approach));
     }
 
-    mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [l] load   [q] quit");
+    mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
     mvprintw(y + LEGEND_ROWS + 2, 0, "%s", status);
 
     refresh();
@@ -294,4 +294,22 @@ void render_summary(const struct Intersection *intersection)
         waiting += length;
     }
     printf("\nstill waiting: %d\n", waiting);
+}
+
+void render_menu(const char *scenario_path, const char *save_path, const char *error_message)
+{
+    erase();
+
+    mvprintw(0, 0, "skrzyzowanie rutera");
+    mvprintw(2, 2, "[n] new simulation from %s", scenario_path);
+    mvprintw(3, 2, "[l] load %s", save_path);
+    mvprintw(4, 2, "[q] quit");
+
+    if (error_message[0] != '\0') {
+        attron(COLOR_PAIR(PAIR_RED));
+        mvprintw(6, 0, "%s", error_message);
+        attroff(COLOR_PAIR(PAIR_RED));
+    }
+
+    refresh();
 }

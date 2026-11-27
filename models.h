@@ -47,6 +47,7 @@ struct Config {
     int event_count;
     unsigned int seed;
     double spawn_probability[4];
+    bool has_saved_state;            // set when the loaded file contained save-state lines
 };
 
 struct Stats {
@@ -62,5 +63,6 @@ struct Intersection {
     enum Phase phase;
     int phase_timer;
     int next_vehicle_id;            // id for the next randomly generated vehicle
+    long rand_calls;                // rand() calls made so far, replayed after loading a save
     struct Stats stats;
 };
