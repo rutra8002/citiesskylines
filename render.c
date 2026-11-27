@@ -7,20 +7,22 @@
 #define PAIR_GREEN 1
 #define PAIR_RED   2
 
-#define COLUMNS (2 * (ARM_H + LANE_COLS * MAX_LANES) + 1)
-#define ROWS (2 * (ARM_V + LANE_ROWS * MAX_LANES) + 1)
+#define COLUMNS (2 * (ARM_COLS + LANE_COLS * MAX_LANES) + 1)
+#define ROWS (2 * (ARM_ROWS + LANE_ROWS * MAX_LANES) + 1)
+
+#define CELL_ASPECT 2
 
 #define CX (COLUMNS/2)
 #define CY (ROWS/2)
 
-#define LANE_COLS 4
+#define LANE_COLS (LANE_ROWS * CELL_ASPECT)
 #define LANE_ROWS 2
 
 
-#define ARM_H 20
-#define ARM_V (ARM_H/2)
+#define ARM_ROWS 10
+#define ARM_COLS (ARM_ROWS * CELL_ASPECT)
 
-#define CAR_SPACING 2
+#define CAR_STEP_COLS CELL_ASPECT
 
 #define HEADER_ROWS 3   // title, step line, blank line
 #define LEGEND_ROWS 4   // one line per approach
@@ -54,7 +56,7 @@ static struct IntersectionBox compute_intersection_box(const struct Intersection
     box.bottom = CY + LANE_ROWS * intersection->approaches[WEST].lane_count;
 
     // move box down so its below header
-    int shift = HEADER_ROWS - (box.top - ARM_V);
+    int shift = HEADER_ROWS - (box.top - ARM_ROWS);
     box.top += shift;
     box.bottom += shift;
 
@@ -63,10 +65,10 @@ static struct IntersectionBox compute_intersection_box(const struct Intersection
 
 static void draw_road(const struct IntersectionBox *box)
 {
-    int arm_top = box->top - ARM_V;
-    int arm_bottom = box->bottom + ARM_V;
-    int arm_left = box->left - ARM_H;
-    int arm_right = box->right + ARM_H;
+    int arm_top = box->top - ARM_ROWS;
+    int arm_bottom = box->bottom + ARM_ROWS;
+    int arm_left = box->left - ARM_COLS;
+    int arm_right = box->right + ARM_COLS;
 
     // walls of the vertical road, interrupted by the horizontal road
     draw_vline(box->left, arm_top, box->top - arm_top + 1, ACS_VLINE);
@@ -75,10 +77,10 @@ static void draw_road(const struct IntersectionBox *box)
     draw_vline(box->right, box->bottom, arm_bottom - box->bottom + 1, ACS_VLINE);
 
     // walls of the horizontal road, interrupted by the vertical road
-    draw_hline(arm_left, box->top, ARM_H, ACS_HLINE);
-    draw_hline(box->right + 1, box->top, ARM_H, ACS_HLINE);
-    draw_hline(arm_left, box->bottom, ARM_H, ACS_HLINE);
-    draw_hline(box->right + 1, box->bottom, ARM_H, ACS_HLINE);
+    draw_hline(arm_left, box->top, ARM_COLS, ACS_HLINE);
+    draw_hline(box->right + 1, box->top, ARM_COLS, ACS_HLINE);
+    draw_hline(arm_left, box->bottom, ARM_COLS, ACS_HLINE);
+    draw_hline(box->right + 1, box->bottom, ARM_COLS, ACS_HLINE);
 
     // close off the far ends of the four arms
     draw_vline(arm_left, box->top, box->bottom - box->top + 1, ACS_VLINE);
@@ -108,10 +110,10 @@ static void draw_road(const struct IntersectionBox *box)
 
 static void draw_lane_lines(const struct IntersectionBox *box, const struct Intersection *intersection)
 {
-    int arm_top = box->top - ARM_V;
-    int arm_bottom = box->bottom + ARM_V;
-    int arm_left = box->left - ARM_H;
-    int arm_right = box->right + ARM_H;
+    int arm_top = box->top - ARM_ROWS;
+    int arm_bottom = box->bottom + ARM_ROWS;
+    int arm_left = box->left - ARM_COLS;
+    int arm_right = box->right + ARM_COLS;
 
     int north = intersection->approaches[NORTH].lane_count;
     int south = intersection->approaches[SOUTH].lane_count;
@@ -159,9 +161,9 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
     }
 
     if (id == NORTH || id == SOUTH) {
-        limit = ARM_V - 1;
+        limit = ARM_ROWS - 1;
     } else {
-        limit = (ARM_H - 2) / CAR_SPACING + 1;
+        limit = (ARM_COLS - 2) / CAR_STEP_COLS + 1;
     }
 
     if (count > limit) {
@@ -177,10 +179,10 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
             put(box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 + i, car);
             break;
         case WEST:
-            put(box->left - CAR_SPACING - i * CAR_SPACING + 1, box->bottom - 1 - LANE_ROWS * lane, car);
+            put(box->left - CAR_STEP_COLS - i * CAR_STEP_COLS + 1, box->bottom - 1 - LANE_ROWS * lane, car);
             break;
         case EAST:
-            put(box->right + CAR_SPACING + i * CAR_SPACING - 1, box->top + 1 + LANE_ROWS * lane, car);
+            put(box->right + CAR_STEP_COLS + i * CAR_STEP_COLS - 1, box->top + 1 + LANE_ROWS * lane, car);
             break;
         }
     }
@@ -210,7 +212,7 @@ void render_shutdown()
 void render_draw(const struct Intersection *intersection, bool running, const char *status)
 {
     struct IntersectionBox box = compute_intersection_box(intersection);
-    int last_row = box.bottom + ARM_V;
+    int last_row = box.bottom + ARM_ROWS;
 
     erase();
 
