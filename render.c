@@ -48,17 +48,17 @@ static void draw_vline(int x, int y, int length, chtype ch)
 
 static struct IntersectionBox compute_intersection_box(const struct Intersection *intersection)
 {
+    int north = intersection->approaches[NORTH].lane_count;
+    int south = intersection->approaches[SOUTH].lane_count;
+    int east  = intersection->approaches[EAST].lane_count;
+    int west  = intersection->approaches[WEST].lane_count;
     struct IntersectionBox box;
 
-    box.left = CX - LANE_COLS * intersection->approaches[NORTH].lane_count;
-    box.right = CX + LANE_COLS * intersection->approaches[SOUTH].lane_count;
-    box.top = CY - LANE_ROWS * intersection->approaches[EAST].lane_count;
-    box.bottom = CY + LANE_ROWS * intersection->approaches[WEST].lane_count;
+    box.top    = HEADER_ROWS + ARM_ROWS;
+    box.bottom = box.top + LANE_ROWS * (east + west);
 
-    // move box down so its below header
-    int shift = HEADER_ROWS - (box.top - ARM_ROWS);
-    box.top += shift;
-    box.bottom += shift;
+    box.left  = COLS / 2 - LANE_COLS * north;
+    box.right = COLS / 2 + LANE_COLS * south;
 
     return box;
 }
