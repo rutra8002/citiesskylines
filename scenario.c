@@ -166,7 +166,7 @@ static int read_queued_vehicle(struct Intersection *state, int line_number, cons
         return fail(line_number, "queue entry: arrival step must not be negative");
     }
     if (!add_vehicle(&state->approaches[approach].lanes[lane - 1], id, arrival)) {
-        return fail(line_number, "queue entry: lane is full");
+        return fail(line_number, "queue entry: no memory?");
     }
     return 1;
 }

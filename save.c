@@ -42,8 +42,8 @@ static void write_state_part(FILE *file, const struct Intersection *intersection
         for (int l = 0; l < approach->lane_count; l++) {
             const struct Lane *lane = &approach->lanes[l];
 
-            for (int v = 0; v < lane->count; v++) {
-                fprintf(file, "queue: %s %d %d %d\n", approach_names[i], l + 1, lane->vehicles[v].id, lane->vehicles[v].arrival_step);
+            for (const struct VehicleNode *node = lane->head; node != NULL; node = node->next) {
+                fprintf(file, "queue: %s %d %d %d\n", approach_names[i], l + 1, node->vehicle.id, node->vehicle.arrival_step);
             }
         }
     }

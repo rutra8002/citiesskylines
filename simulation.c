@@ -70,7 +70,7 @@ static void spawn_vehicles(struct Intersection *intersection, const struct Confi
         struct Lane *lane = &intersection->approaches[event->approach].lanes[event->lane];
 
         if (!add_vehicle(lane, i + 1, step)) {
-            fprintf(stderr, "warning: lane full, vehicle %d dropped at step %d\n", i + 1, step);
+            fprintf(stderr, "warning: out of memory, vehicle %d dropped at step %d\n", i + 1, step);
         }
     }
 }
@@ -92,7 +92,7 @@ static void spawn_random_vehicles(struct Intersection *intersection, const struc
         int id = intersection->next_vehicle_id++;
 
         if (!add_vehicle(&approach->lanes[lane_index], id, step)) {
-            fprintf(stderr, "warning: lane full, vehicle %d dropped at step %d\n", id, step);
+            fprintf(stderr, "warning: out of memory, vehicle %d dropped at step %d\n", id, step);
         }
     }
 }
@@ -152,4 +152,15 @@ void simulation_resume(struct Intersection *intersection, const struct Config *c
     }
 
     simulation_apply_phase(intersection);
+}
+
+void simulation_reset(struct Intersection *intersection)
+{
+    for (int i = 0; i < 4; i++) {
+        for (int l = 0; l < MAX_LANES; l++) {
+            lane_clear(&intersection->approaches[i].lanes[l]);
+        }
+    }
+
+    *intersection = (struct Intersection){0};
 }

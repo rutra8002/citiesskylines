@@ -4,7 +4,6 @@
 
 #define DEFAULT_LIGHT_DURATION 10
 #define MAX_LIGHT_DURATION 100
-#define MAX_LANE_CAPACITY 64
 #define MIN_LANES 1
 #define MAX_LANES 3
 #define MAX_EVENTS 1000
@@ -22,9 +21,14 @@ struct Vehicle {
     int arrival_step;
 };
 
+struct VehicleNode {
+    struct Vehicle vehicle;
+    struct VehicleNode *next;
+};
 
 struct Lane {
-    struct Vehicle vehicles[MAX_LANE_CAPACITY];
+    struct VehicleNode *head;
+    struct VehicleNode *tail;
     int count;
 };
 

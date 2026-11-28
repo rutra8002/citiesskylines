@@ -1,17 +1,29 @@
 #include "lane.h"
 
+#include <stdlib.h>
+
 int count_vehicles(const struct Lane *lane)
 {
     return lane->count;
 }
 int add_vehicle(struct Lane *lane, int id, int arrival_step)
 {
-    if (lane->count >= MAX_LANE_CAPACITY) {
+    struct VehicleNode *node = malloc(sizeof *node);
+
+    if (node == NULL) {
         return 0;
     }
 
-    lane->vehicles[lane->count].id = id;
-    lane->vehicles[lane->count].arrival_step = arrival_step;
+    node->vehicle.id = id;
+    node->vehicle.arrival_step = arrival_step;
+    node->next = NULL;
+
+    if (lane->tail != NULL) {
+        lane->tail->next = node;
+    } else {
+        lane->head = node;
+    }
+    lane->tail = node;
     lane->count++;
 
     return 1;
@@ -19,18 +31,35 @@ int add_vehicle(struct Lane *lane, int id, int arrival_step)
 
 int remove_vehicle(struct Lane *lane, struct Vehicle *removed)
 {
-    if (lane->count == 0) {
+    struct VehicleNode *node = lane->head;
+
+    if (node == NULL) {
         return 0;
     }
 
-    *removed = lane->vehicles[0];
+    *removed = node->vehicle;
 
-    for (int i = 1; i < lane->count; i++) {
-        lane->vehicles[i - 1] = lane->vehicles[i];
+    lane->head = node->next;
+    if (lane->head == NULL) {
+        lane->tail = NULL;
     }
     lane->count--;
+    free(node);
 
     return 1;
+}
+
+void lane_clear(struct Lane *lane)
+{
+    while (lane->head != NULL) {
+        struct VehicleNode *next = lane->head->next;
+
+        free(lane->head);
+        lane->head = next;
+    }
+
+    lane->tail = NULL;
+    lane->count = 0;
 }
 
 int approach_queue_length(const struct Approach *approach)

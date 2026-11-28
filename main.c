@@ -10,7 +10,7 @@
 static bool start_simulation(const char *path, bool must_be_save, struct Config *config, struct Intersection *intersection, const char **message)
 {
     *config = (struct Config){0};
-    *intersection = (struct Intersection){0};
+    simulation_reset(intersection);  // frees vehicles queued by a previous run
 
     if (!scenario_load(path, config, intersection)) {
         *message = scenario_last_error();
@@ -73,6 +73,7 @@ int main(int argc, char **argv)
 
     if (!run_menu(scenario_path, &config, &intersection)) {
         render_shutdown();
+        simulation_reset(&intersection);
         return 0;
     }
 
@@ -111,5 +112,6 @@ int main(int argc, char **argv)
 
     render_shutdown();
     render_summary(&intersection);
+    simulation_reset(&intersection);
     return 0;
 }
