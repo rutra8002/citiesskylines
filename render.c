@@ -7,13 +7,7 @@
 #define PAIR_GREEN 1
 #define PAIR_RED   2
 
-#define COLUMNS (2 * (ARM_COLS + LANE_COLS * MAX_LANES) + 1)
-#define ROWS (2 * (ARM_ROWS + LANE_ROWS * MAX_LANES) + 1)
-
 #define CELL_ASPECT 2
-
-#define CX (COLUMNS/2)
-#define CY (ROWS/2)
 
 #define LANE_COLS (LANE_ROWS * CELL_ASPECT)
 #define LANE_ROWS 2
