@@ -216,7 +216,7 @@ static int read_state_value(struct Intersection *state, int line_number, const c
     return NOT_STATE_LINE;
 }
 
-// handles lines that only appear in save files; NOT_STATE_LINE means "not mine, try the scenario parser"
+// handles lines that only appear in save files
 static int parse_state_line(struct Intersection *state, const char *line, int line_number)
 {
     char key[32], name[NAME_SIZE];
