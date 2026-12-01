@@ -1,8 +1,5 @@
 #include "scenario.h"
 
-#include "lane.h"
-
-#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -12,24 +9,9 @@
 
 static char last_error[ERROR_SIZE];
 
-const char *scenario_last_error()
+const char *scenario_last_error(void)
 {
     return last_error;
-}
-
-static int approach_from_name(const char *name)
-{
-    for (int i = 0; i < 4; i++) {
-        if (strcmp(name, approach_names[i]) == 0) {
-            return i;
-        }
-    }
-    return -1;
-}
-
-static int is_blank(const char *line)
-{
-    return line[strspn(line, " \t\r\n")] == '\0';
 }
 
 static int fail(int line_number, const char *message)
@@ -77,7 +59,6 @@ static int read_event(struct Config *config, int line_number, int step, const ch
     event->lane = lane - 1;
     return 1;
 }
-
 
 static int read_light_duration(struct Config *config, int line_number, int value)
 {
@@ -128,150 +109,12 @@ static int check_events(const struct Config *config)
     return 1;
 }
 
-#define NOT_STATE_LINE (-1)
-
-static int read_approach_stat(int line_number, const char *name, int value, int target[4])
-{
-    int approach = approach_from_name(name);
-
-    if (approach == -1) {
-        return fail(line_number, "unknown approach in statistics");
-    }
-    if (value < 0) {
-        return fail(line_number, "statistic must not be negative");
-    }
-    target[approach] = value;
-    return 1;
-}
-
-static int read_queued_vehicle(struct Intersection *state, int line_number, const char *name, int lane, int id, int arrival)
-{
-    int approach = approach_from_name(name);
-
-    if (approach == -1) {
-        return fail(line_number, "unknown approach in queue entry");
-    }
-    if (lane < 1 || lane > MAX_LANES) {
-        return fail(line_number, "queue entry: lane out of range");
-    }
-    if (arrival < 0) {
-        return fail(line_number, "queue entry: arrival step must not be negative");
-    }
-    if (!add_vehicle(&state->approaches[approach].lanes[lane - 1], id, arrival)) {
-        return fail(line_number, "queue entry: no memory?");
-    }
-    return 1;
-}
-
-// returns the int field of the state that belongs to a key, or NULL
-static int *state_int_field(struct Intersection *state, const char *key)
-{
-    if (strcmp(key, "step") == 0) return &state->step;
-    if (strcmp(key, "phase_timer") == 0) return &state->phase_timer;
-    if (strcmp(key, "total_served") == 0) return &state->total_served;
-    if (strcmp(key, "next_vehicle_id") == 0) return &state->next_vehicle_id;
-    return NULL;
-}
-
-static int read_state_value(struct Intersection *state, int line_number, const char *key, long number)
-{
-    int *field = state_int_field(state, key);
-
-    if (field != NULL) {
-        if (number < 0 || number > INT_MAX) {
-            return fail(line_number, "value out of range");
-        }
-        *field = (int)number;
-        return 1;
-    }
-    if (strcmp(key, "phase") == 0) {
-        if (number != PHASE_NS && number != PHASE_EW) {
-            return fail(line_number, "phase must be 0 (north-south) or 1 (east-west)");
-        }
-        state->phase = (enum Phase)number;
-        return 1;
-    }
-    if (strcmp(key, "total_wait") == 0) {
-        if (number < 0) {
-            return fail(line_number, "value must not be negative");
-        }
-        state->stats.total_wait = number;
-        return 1;
-    }
-    return NOT_STATE_LINE;
-}
-
-// handles lines that only appear in save files
-static int parse_state_line(struct Intersection *state, const char *line, int line_number)
-{
-    char key[32], name[NAME_SIZE];
-    long number;
-    int value, lane, id, arrival, used;
-
-    used = 0;
-    if (sscanf(line, "%31[a-z_]: %ld %n", key, &number, &used) == 2 && is_blank(line + used)) {
-        int result = read_state_value(state, line_number, key, number);
-
-        if (result != NOT_STATE_LINE) {
-            return result;
-        }
-    }
-
-    used = 0;
-    if (sscanf(line, "%15[a-z]_served: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
-        return read_approach_stat(line_number, name, value, state->stats.served);
-    }
-
-    used = 0;
-    if (sscanf(line, "%15[a-z]_max_queue: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
-        return read_approach_stat(line_number, name, value, state->stats.max_queue);
-    }
-
-    used = 0;
-    if (sscanf(line, "queue: %15s %d %d %d %n", name, &lane, &id, &arrival, &used) == 4 && is_blank(line + used)) {
-        return read_queued_vehicle(state, line_number, name, lane, id, arrival);
-    }
-
-    return NOT_STATE_LINE;
-}
-
-// save must fit the scenario data
-static int check_saved_state(const struct Config *config, const struct Intersection *state)
-{
-    for (int i = 0; i < 4; i++) {
-        for (int l = config->lane_count[i]; l < MAX_LANES; l++) {
-            if (state->approaches[i].lanes[l].count > 0) {
-                snprintf(last_error, sizeof(last_error), "save error: vehicles queued in lane %d of approach '%s', which does not exist", l + 1, approach_names[i]);
-                return 0;
-            }
-        }
-    }
-    if (state->phase_timer >= config->light_duration) {
-        snprintf(last_error, sizeof(last_error), "save error: phase_timer %d is not below light_duration %d", state->phase_timer, config->light_duration);
-        return 0;
-    }
-    if (state->next_vehicle_id <= config->event_count) {
-        snprintf(last_error, sizeof(last_error), "save error: next_vehicle_id overlaps scenario vehicle ids");
-        return 0;
-    }
-    return 1;
-}
-
-static int parse_line(struct Config *config, struct Intersection *state, const char *line, int line_number)
+static int parse_line(struct Config *config, const char *line, int line_number)
 {
     char name[NAME_SIZE];
     int value, lane;
     int used;
     double probability;
-
-    int state_result = parse_state_line(state, line, line_number);
-
-    if (state_result != NOT_STATE_LINE) {
-        if (state_result == 1) {
-            config->has_saved_state = true;
-        }
-        return state_result;
-    }
 
     used = 0;
     if (sscanf(line, "%15[a-z]_lanes: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
@@ -296,7 +139,7 @@ static int parse_line(struct Config *config, struct Intersection *state, const c
     return fail(line_number, "invalid line");
 }
 
-int scenario_load(const char *path, struct Config *config, struct Intersection *state)
+int scenario_load(const char *path, struct Config *config)
 {
     last_error[0] = '\0';
 
@@ -321,9 +164,7 @@ int scenario_load(const char *path, struct Config *config, struct Intersection *
             continue;
         }
 
-        int line_valid = parse_line(config, state, line, line_number);
-
-        if (!line_valid) {
+        if (!parse_line(config, line, line_number)) {
             fclose(file);
             return 0;
         }
@@ -334,11 +175,5 @@ int scenario_load(const char *path, struct Config *config, struct Intersection *
         config->light_duration = DEFAULT_LIGHT_DURATION;
     }
 
-    if (!check_lane_counts_set(config) || !check_events(config)) {
-        return 0;
-    }
-    if (config->has_saved_state) {
-        return check_saved_state(config, state);
-    }
-    return 1;
+    return check_lane_counts_set(config) && check_events(config);
 }

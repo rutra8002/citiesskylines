@@ -5,23 +5,23 @@
 #include "save.h"
 #include <stdio.h>
 
-// loads a scenario or a save file and prepares the intersection
+// loads the scenario, and the saved state on top of it when from_save is set
 // returns false on error
-static bool start_simulation(const char *path, bool must_be_save, struct Config *config, struct Intersection *intersection, const char **message)
+static bool start_simulation(const char *scenario_path, bool from_save, struct Config *config, struct Intersection *intersection, const char **message)
 {
     *config = (struct Config){0};
     simulation_reset(intersection);  // frees vehicles queued by a previous run
 
-    if (!scenario_load(path, config, intersection)) {
+    if (!scenario_load(scenario_path, config)) {
         *message = scenario_last_error();
         return false;
     }
-    if (must_be_save && !config->has_saved_state) {
-        *message = "this file is a scenario, not a save file";
-        return false;
-    }
 
-    if (config->has_saved_state) {
+    if (from_save) {
+        if (!save_load(SAVE_PATH, config, intersection)) {
+            *message = save_last_error();
+            return false;
+        }
         simulation_resume(intersection, config);
     } else {
         simulation_init(intersection, config);
@@ -45,7 +45,7 @@ static bool run_menu(const char *scenario_path, struct Config *config, struct In
                 return true;
             }
         } else if (command == 'l') {
-            if (start_simulation(SAVE_PATH, true, config, intersection, &message)) {
+            if (start_simulation(scenario_path, true, config, intersection, &message)) {
                 return true;
             }
         } else if (command == 'q') {
@@ -102,7 +102,7 @@ int main(int argc, char **argv)
             running = false;
             simulation_step(&intersection, &config);
         } else if (command == 's') {
-            status = save_state(SAVE_PATH, &config, &intersection) ? "state saved" : "error: cannot write save file";
+            status = save_state(SAVE_PATH, &intersection) ? "state saved" : "error: cannot write save file";
         } else if (command == NULLCHAR && running) {
             simulation_step(&intersection, &config);
         }

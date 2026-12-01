@@ -298,7 +298,7 @@ void render_menu(const char *scenario_path, const char *save_path, const char *e
 
     mvprintw(0, 0, "skrzyzowanie rutera");
     mvprintw(2, 2, "[n] new simulation from %s", scenario_path);
-    mvprintw(3, 2, "[l] load %s", save_path);
+    mvprintw(3, 2, "[l] load %s (layout from %s)", save_path, scenario_path);
     mvprintw(4, 2, "[q] quit");
 
     if (error_message[0] != '\0') {

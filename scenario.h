@@ -2,6 +2,6 @@
 
 #include "models.h"
 
-int scenario_load(const char *path, struct Config *config, struct Intersection *state);
+int scenario_load(const char *path, struct Config *config);
 
-const char *scenario_last_error();
+const char *scenario_last_error(void);

@@ -50,8 +50,10 @@ struct Config {
     struct ScenarioEvent events[MAX_EVENTS];
     int event_count;
     double spawn_probability[4];
-    bool has_saved_state;            // set when the loaded file contained save-state lines
 };
+
+int approach_from_name(const char *name);
+int is_blank(const char *line);
 
 struct Stats {
     int served[4];
