@@ -3,7 +3,6 @@ east_lanes: 2
 north_lanes: 3
 south_lanes: 1
 
-seed: 42
 light_duration: 100
 
 north_traffic: 0.2

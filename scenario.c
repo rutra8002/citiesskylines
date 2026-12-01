@@ -78,14 +78,6 @@ static int read_event(struct Config *config, int line_number, int step, const ch
     return 1;
 }
 
-static int read_seed(struct Config *config, int line_number, int value)
-{
-    if (value < 0) {
-        return fail(line_number, "seed must not be negative");
-    }
-    config->seed = (unsigned int)value;
-    return 1;
-}
 
 static int read_light_duration(struct Config *config, int line_number, int value)
 {
@@ -206,13 +198,6 @@ static int read_state_value(struct Intersection *state, int line_number, const c
         state->stats.total_wait = number;
         return 1;
     }
-    if (strcmp(key, "rand_calls") == 0) {
-        if (number < 0) {
-            return fail(line_number, "value must not be negative");
-        }
-        state->rand_calls = number;
-        return 1;
-    }
     return NOT_STATE_LINE;
 }
 
@@ -296,11 +281,6 @@ static int parse_line(struct Config *config, struct Intersection *state, const c
     used = 0;
     if (sscanf(line, "%15[a-z]_traffic: %lf %n", name, &probability, &used) == 2 && is_blank(line + used)) {
         return read_traffic(config, line_number, name, probability);
-    }
-
-    used = 0;
-    if (sscanf(line, "seed: %d %n", &value, &used) == 1 && is_blank(line + used)) {
-        return read_seed(config, line_number, value);
     }
 
     used = 0;

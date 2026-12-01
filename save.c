@@ -8,7 +8,6 @@ static void write_scenario_part(FILE *file, const struct Config *config)
     for (int i = 0; i < 4; i++) {
         fprintf(file, "%s_lanes: %d\n", approach_names[i], config->lane_count[i]);
     }
-    fprintf(file, "seed: %u\n", config->seed);
     fprintf(file, "light_duration: %d\n", config->light_duration);
     for (int i = 0; i < 4; i++) {
         fprintf(file, "%s_traffic: %g\n", approach_names[i], config->spawn_probability[i]);
@@ -29,7 +28,6 @@ static void write_state_part(FILE *file, const struct Intersection *intersection
     fprintf(file, "total_served: %d\n", intersection->total_served);
     fprintf(file, "next_vehicle_id: %d\n", intersection->next_vehicle_id);
     fprintf(file, "total_wait: %ld\n", intersection->stats.total_wait);
-    fprintf(file, "rand_calls: %ld\n", intersection->rand_calls);
 
     for (int i = 0; i < 4; i++) {
         fprintf(file, "%s_served: %d\n", approach_names[i], intersection->stats.served[i]);
