@@ -2,7 +2,7 @@
 
 #include "models.h"
 
-#define NULLCHAR '\0'  // returned by render_read_command when no key was pressed before the timeout
+#define NULLCHAR '\0'  // returned when no key was pressed
 
 void render_init(void);
 void render_shutdown(void);
