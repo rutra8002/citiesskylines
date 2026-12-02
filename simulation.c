@@ -21,6 +21,52 @@ void simulation_apply_phase(struct Intersection *intersection)
     intersection->approaches[WEST].light = ew_light;
 }
 
+static void start_moving(struct Intersection *intersection, enum ApproachId from, int lane, const struct Vehicle *vehicle)
+{
+    if (intersection->moving_count >= MAX_MOVING) {
+        return;
+    }
+
+    intersection->moving[intersection->moving_count++] = (struct MovingVehicle){
+        .vehicle = *vehicle,
+        .from = from,
+        .lane = lane,
+        .maneuver = MANEUVER_STRAIGHT,  // chosen per vehicle once turning exists
+        .progress = 0,
+    };
+}
+
+// steps from the stop line to the last cell of the exit arm, one cell per step
+static int travel_steps(const struct Intersection *intersection, const struct MovingVehicle *moving)
+{
+    const struct Approach *approaches = intersection->approaches;
+    int crossed_lanes;
+
+    if (moving->from == NORTH || moving->from == SOUTH) {
+        crossed_lanes = approaches[EAST].lane_count + approaches[WEST].lane_count;
+    } else {
+        crossed_lanes = approaches[NORTH].lane_count + approaches[SOUTH].lane_count;
+    }
+
+    // straight only; a turn gets its own length here (switch on moving->maneuver)
+    return LANE_ROWS * crossed_lanes + ARM_ROWS;
+}
+
+static void advance_moving(struct Intersection *intersection)
+{
+    int kept = 0;
+
+    for (int i = 0; i < intersection->moving_count; i++) {
+        struct MovingVehicle *moving = &intersection->moving[i];
+
+        moving->progress++;
+        if (moving->progress <= travel_steps(intersection, moving)) {
+            intersection->moving[kept++] = *moving;
+        }
+    }
+    intersection->moving_count = kept;
+}
+
 static void serve_green_approaches(struct Intersection *intersection)
 {
     for (int i = 0; i < 4; i++) {
@@ -37,6 +83,7 @@ static void serve_green_approaches(struct Intersection *intersection)
                 intersection->total_served++;
                 intersection->stats.served[i]++;
                 intersection->stats.total_wait += intersection->step - served.arrival_step;
+                start_moving(intersection, (enum ApproachId)i, l, &served);
             }
         }
     }
@@ -130,6 +177,7 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
 void simulation_step(struct Intersection *intersection, const struct Config *config)
 {
     serve_green_approaches(intersection);
+    advance_moving(intersection);
     update_lights(intersection, config);
     intersection->step++;
     spawn_vehicles(intersection, config, intersection->step);

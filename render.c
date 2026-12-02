@@ -1,6 +1,6 @@
 #include <stdio.h>
 #include <curses.h>
-
+#include <stdlib.h>
 #include "render.h"
 #include "lane.h"
 
@@ -20,6 +20,8 @@
 
 #define HEADER_ROWS 3   // title, step line, blank line
 #define LEGEND_ROWS 4   // one line per approach
+
+#define MAX_PATH_POINTS 3  // start, optional turn corner, end
 
 struct IntersectionBox {
     int left, right, top, bottom;
@@ -143,6 +145,79 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
     }
 }
 
+struct Point {
+    int x, y;
+};
+
+struct Path {
+    struct Point points[MAX_PATH_POINTS];
+    int count;
+};
+
+static struct Point stop_point(const struct IntersectionBox *box, enum ApproachId id, int lane)
+{
+    switch (id) {
+    case NORTH: return (struct Point){ box->left + LANE_COLS * lane + LANE_COLS / 2, box->top - 1 };
+    case SOUTH: return (struct Point){ box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 };
+    case WEST:  return (struct Point){ box->left - CAR_STEP_COLS + 1, box->bottom - 1 - LANE_ROWS * lane };
+    case EAST:  return (struct Point){ box->right + CAR_STEP_COLS - 1, box->top + 1 + LANE_ROWS * lane };
+    }
+    return (struct Point){0, 0};
+}
+
+static struct Point queue_step(enum ApproachId id)
+{
+    switch (id) {
+    case NORTH: return (struct Point){ 0, -1 };
+    case SOUTH: return (struct Point){ 0, 1 };
+    case WEST:  return (struct Point){ -CAR_STEP_COLS, 0 };
+    case EAST:  return (struct Point){ CAR_STEP_COLS, 0 };
+    }
+    return (struct Point){0, 0};
+}
+
+static struct Point exit_point(const struct IntersectionBox *box, enum ApproachId to, int lane)
+{
+    switch (to) {
+    case SOUTH: return (struct Point){ box->left + LANE_COLS * lane + LANE_COLS / 2, box->bottom + ARM_ROWS - 1 };
+    case NORTH: return (struct Point){ box->right - LANE_COLS * lane - LANE_COLS / 2, box->top - ARM_ROWS + 1 };
+    case EAST:  return (struct Point){ box->right + ARM_COLS - 1, box->bottom - 1 - LANE_ROWS * lane };
+    case WEST:  return (struct Point){ box->left - ARM_COLS + 1, box->top + 1 + LANE_ROWS * lane };
+    }
+    return (struct Point){0, 0};
+}
+
+static struct Path build_path(const struct IntersectionBox *box, enum ApproachId from, int lane, enum Maneuver maneuver)
+{
+    enum ApproachId to = approach_destination(from, maneuver);
+    struct Path path = {0};
+
+    path.points[path.count++] = stop_point(box, from, lane);
+    path.points[path.count++] = exit_point(box, to, lane);
+    return path;
+}
+
+static int segment_length(struct Point a, struct Point b)
+{
+    return abs(b.y - a.y) * CELL_ASPECT + abs(b.x - a.x);
+}
+
+static struct Point path_position(const struct Path *path, int steps)
+{
+    int distance = steps * CELL_ASPECT;
+
+    for (int i = 1; i < path->count; i++) {
+        struct Point a = path->points[i - 1];
+        struct Point b = path->points[i];
+        int segment = segment_length(a, b);
+
+        if (segment > 0 && distance <= segment) {
+            return (struct Point){ a.x + (b.x - a.x) * distance / segment,a.y + (b.y - a.y) * distance / segment };
+        }
+        distance -= segment;
+    }
+    return path->points[path->count - 1];
+}
 static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, int count)
 {
     int limit;
@@ -164,21 +239,22 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
         count = limit;
     }
 
+    struct Point slot = stop_point(box, id, lane);
+    struct Point step = queue_step(id);
+
     for (int i = 0; i < count; i++) {
-        switch (id) {
-        case NORTH:
-            put(box->left + LANE_COLS * lane + LANE_COLS / 2, box->top - 1 - i, car);
-            break;
-        case SOUTH:
-            put(box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 + i, car);
-            break;
-        case WEST:
-            put(box->left - CAR_STEP_COLS - i * CAR_STEP_COLS + 1, box->bottom - 1 - LANE_ROWS * lane, car);
-            break;
-        case EAST:
-            put(box->right + CAR_STEP_COLS + i * CAR_STEP_COLS - 1, box->top + 1 + LANE_ROWS * lane, car);
-            break;
-        }
+        put(slot.x + i * step.x, slot.y + i * step.y, car);
+    }
+}
+
+static void draw_moving_cars(const struct IntersectionBox *box, const struct Intersection *intersection)
+{
+    for (int i = 0; i < intersection->moving_count; i++) {
+        const struct MovingVehicle *moving = &intersection->moving[i];
+        struct Path path = build_path(box, moving->from, moving->lane, moving->maneuver);
+        struct Point position = path_position(&path, moving->progress);
+
+        put(position.x, position.y, ACS_DIAMOND | COLOR_PAIR(PAIR_GREEN));
     }
 }
 
@@ -221,6 +297,7 @@ void render_draw(const struct Intersection *intersection, bool running, const ch
 
         for (int l = 0; l < approach->lane_count; l++) {
             draw_cars(&box, (enum ApproachId)i, l, approach->light, count_vehicles(&approach->lanes[l]));
+            draw_moving_cars(&box, intersection);
         }
     }
 

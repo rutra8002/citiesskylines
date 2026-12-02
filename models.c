@@ -18,3 +18,22 @@ int is_blank(const char *line)
 {
     return line[strspn(line, " \t\r\n")] == '\0';
 }
+
+static enum ApproachId opposite(enum ApproachId id)
+{
+    switch (id) {
+        case NORTH: return SOUTH;
+        case SOUTH: return NORTH;
+        case EAST:  return WEST;
+        case WEST:  return EAST;
+    }
+    return id;
+}
+
+enum ApproachId approach_destination(enum ApproachId from, enum Maneuver maneuver)
+{
+    switch (maneuver) {
+        case MANEUVER_STRAIGHT: return opposite(from);
+    }
+    return from;
+}

@@ -8,6 +8,12 @@
 #define MAX_LANES 3
 #define MAX_EVENTS 1000
 
+#define LANE_ROWS 2
+#define ARM_ROWS 10
+
+#define MAX_TRAVEL_STEPS (LANE_ROWS * 2 * MAX_LANES + ARM_ROWS + 1)
+#define MAX_MOVING (4 * MAX_LANES * MAX_TRAVEL_STEPS)
+
 enum ApproachId { NORTH, SOUTH, EAST, WEST };
 
 enum LightState { RED, GREEN };
@@ -37,6 +43,18 @@ struct Approach {
     int lane_count;
     enum LightState light;
 };
+
+enum Maneuver { MANEUVER_STRAIGHT };  // later: MANEUVER_LEFT, MANEUVER_RIGHT
+
+struct MovingVehicle {
+    struct Vehicle vehicle;
+    enum ApproachId from;
+    int lane;               // starts from 0
+    enum Maneuver maneuver;
+    int progress;
+};
+
+enum ApproachId approach_destination(enum ApproachId from, enum Maneuver maneuver);
 
 struct ScenarioEvent {
     int step;
@@ -69,4 +87,6 @@ struct Intersection {
     int phase_timer;
     int next_vehicle_id;            // id for the next randomly generated vehicle
     struct Stats stats;
+    struct MovingVehicle moving[MAX_MOVING];
+    int moving_count;
 };
