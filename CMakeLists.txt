@@ -19,7 +19,13 @@ add_executable(sim main.c
         scenario.c
         models.c
         save.c
-        save.h)
+        save.h
+        ui/layout.c
+        ui/layout.h
+        ui/animation.c
+        ui/animation.h
+        ui/animation_render.c
+        ui/animation_render.h)
 target_include_directories(sim PRIVATE ${CURSES_INCLUDE_DIRS})
 target_link_libraries(sim PRIVATE ${CURSES_LIBRARIES})
 target_compile_options(sim PRIVATE -Wall -Wextra)

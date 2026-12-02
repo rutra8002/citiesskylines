@@ -1,3 +1,4 @@
+#include "ui/animation.h"
 #include "models.h"
 #include "render.h"
 #include "scenario.h"
@@ -54,6 +55,12 @@ static bool run_menu(const char *scenario_path, struct Config *config, struct In
     }
 }
 
+static void step(struct Intersection *intersection, const struct Config *config, struct Animation *animation)
+{
+    simulation_step(intersection, config);
+    animation_update(animation, intersection);
+}
+
 int main(int argc, char **argv)
 {
     const char *scenario_path = "scenario.txt";
@@ -68,6 +75,7 @@ int main(int argc, char **argv)
 
     struct Config config = {0};
     struct Intersection intersection = {0};
+    struct Animation animation = {0};
 
     render_init();
 
@@ -81,7 +89,7 @@ int main(int argc, char **argv)
     bool running = false;
     const char *status = "";
 
-    render_draw(&intersection, running, status);
+    render_draw(&intersection, &animation, running, status);
 
     while (true) {
         render_read_command(&command, running ? TICK_MS : -1);
@@ -100,14 +108,14 @@ int main(int argc, char **argv)
             running = false;
         } else if (command == 'n') {
             running = false;
-            simulation_step(&intersection, &config);
+            step(&intersection, &config, &animation);
         } else if (command == 's') {
             status = save_state(SAVE_PATH, &intersection) ? "state saved" : "error: cannot write save file";
         } else if (command == NULLCHAR && running) {
-            simulation_step(&intersection, &config);
+            step(&intersection, &config, &animation);
         }
 
-        render_draw(&intersection, running, status);
+        render_draw(&intersection, &animation, running, status);
     }
 
     render_shutdown();
