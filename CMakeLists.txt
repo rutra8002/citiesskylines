@@ -22,6 +22,8 @@ add_executable(sim main.c
         save.h
         ui/layout.c
         ui/layout.h
+        ui/path.c
+        ui/path.h
         ui/animation.c
         ui/animation.h
         ui/animation_render.c

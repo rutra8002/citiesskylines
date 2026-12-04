@@ -5,7 +5,7 @@
 #define DEFAULT_LIGHT_DURATION 10
 #define MAX_LIGHT_DURATION 100
 #define MIN_LANES 1
-#define MAX_LANES 3
+#define MAX_LANES 10
 #define MAX_EVENTS 1000
 #define MAX_RELEASED (4 * MAX_LANES)
 
@@ -15,12 +15,15 @@ enum LightState { RED, GREEN };
 
 enum Phase { PHASE_NS, PHASE_EW };  // fore gren light
 
+enum Maneuver { MANEUVER_LEFT, MANEUVER_STRAIGHT, MANEUVER_RIGHT };
+
 extern const char *const approach_names[4];
 
 struct Vehicle {
     int id;
     int arrival_step;
     bool privileged;
+    enum Maneuver maneuver;
 };
 
 struct VehicleNode {
@@ -57,6 +60,7 @@ struct Config {
 
 int approach_from_name(const char *name);
 int is_blank(const char *line);
+enum Maneuver random_maneuver(void);
 
 struct Stats {
     int served[4];

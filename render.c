@@ -127,8 +127,27 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
     }
 }
 
-// pojazd uprzywilejowany to pogrubione '!', zwykly to jakis rombik
-static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue)
+// number of queue cells taken by cars that already left the simulation queue
+static int waiting_offset(const struct Animation *animation, enum ApproachId id, int lane)
+{
+    int offset = 0;
+
+    for (int i = 0; i < animation->count; i++) {
+        const struct MovingVehicle *moving = &animation->moving[i];
+
+        if (moving->from == id && moving->lane == lane && moving->progress <= 0) {
+            int behind = -moving->progress;
+
+            if (behind + 1 > offset) {
+                offset = behind + 1;  // leave one cell between the last waiter and the queue
+            }
+        }
+    }
+    return offset;
+}
+
+// the arrow shows where the car is going to drive, privileged cars are bold
+static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue, int reserved)
 {
     int limit;
     int count = count_vehicles(queue);
@@ -146,24 +165,34 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
         limit = (ARM_COLS - 2) / CAR_STEP_COLS + 1;
     }
 
-    if (count > limit) {
-        count = limit;
+    if (count > limit - reserved) {
+        count = limit - reserved;
+    }
+    if (count < 0) {
+        count = 0;
     }
 
     struct Point slot = stop_point(box, id, lane);
     struct Point step = queue_step(id);
     const struct VehicleNode *node = queue->head;
 
-    for (int i = 0; i < count; i++, node = node->next) {
-        chtype symbol;
+    // the cars that already left the simulation queue occupy the slots right in front
+    slot.x += reserved * step.x;
+    slot.y += reserved * step.y;
 
-        if (node->vehicle.privileged) {
-            symbol = '!' | A_BOLD;
-        } else {
-            symbol = ACS_DIAMOND;
+    for (int i = 0; i < count; i++, node = node->next) {
+        struct Point position = { slot.x + i * step.x, slot.y + i * step.y };
+        chtype symbol = (chtype)vehicle_arrow(id, node->vehicle.maneuver);
+
+        if (!road_contains(box, position)) {
+            continue;
         }
 
-        put(slot.x + i * step.x, slot.y + i * step.y, symbol | color);
+        if (node->vehicle.privileged) {
+            symbol |= A_BOLD;
+        }
+
+        put(position.x, position.y, symbol | color);
     }
 }
 
@@ -205,12 +234,14 @@ void render_draw(const struct Intersection *intersection, const struct Animation
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
-            draw_cars(&box, (enum ApproachId)i, l, approach->light, &approach->lanes[l]);
+            int reserved = waiting_offset(animation, (enum ApproachId)i, l);
+
+            draw_cars(&box, (enum ApproachId)i, l, approach->light, &approach->lanes[l], reserved);
         }
     }
 
     ///
-    animation_draw(&box, animation);
+    animation_draw(&box, animation, intersection);
     ///
 
     int y = last_row + 2;
@@ -236,7 +267,7 @@ void render_draw(const struct Intersection *intersection, const struct Animation
     }
 
     mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
-    mvprintw(y + LEGEND_ROWS + 2, 0, "%s", status);
+    mvprintw(y + LEGEND_ROWS + 2, 0, "arrows show exit direction, bold = privileged   %s", status);
 
     refresh();
 }

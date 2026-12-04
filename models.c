@@ -1,8 +1,16 @@
 #include "models.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 const char *const approach_names[4] = { "north", "south", "east", "west" };
+
+enum Maneuver random_maneuver()
+{
+    static const enum Maneuver maneuvers[] = { MANEUVER_LEFT, MANEUVER_STRAIGHT, MANEUVER_RIGHT };
+
+    return maneuvers[rand() % 3];
+}
 
 int approach_from_name(const char *name)
 {

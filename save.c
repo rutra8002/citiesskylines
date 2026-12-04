@@ -177,7 +177,7 @@ static int restore_cars(struct Intersection *state, const struct Config *config,
     for (int i = 0; i < 4; i++) {
         for (int l = 0; l < config->lane_count[i]; l++) {
             for (int n = 0; n < cars[i][l]; n++) {
-                if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step, false)) {
+                if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step, false, random_maneuver())) {
                     snprintf(last_error, sizeof(last_error), "save error: out of memory");
                     return 0;
                 }

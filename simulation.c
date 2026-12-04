@@ -119,7 +119,7 @@ static void spawn_vehicles(struct Intersection *intersection, const struct Confi
 
         struct Lane *lane = &intersection->approaches[event->approach].lanes[event->lane];
 
-        if (!add_vehicle(lane, i + 1, step, event->privileged)) {
+        if (!add_vehicle(lane, i + 1, step, event->privileged, random_maneuver())) {
             fprintf(stderr, "warning: out of memory, vehicle %d dropped at step %d\n", i + 1, step);
         }
     }
@@ -139,7 +139,7 @@ static void spawn_random_vehicles(struct Intersection *intersection, const struc
         int lane_index = rand() % approach->lane_count;
         int id = intersection->next_vehicle_id++;
 
-        if (!add_vehicle(&approach->lanes[lane_index], id, step, false)) {
+        if (!add_vehicle(&approach->lanes[lane_index], id, step, false, random_maneuver())) {
             fprintf(stderr, "warning: out of memory, vehicle %d dropped at step %d\n", id, step);
         }
     }

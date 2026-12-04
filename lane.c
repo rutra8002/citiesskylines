@@ -7,7 +7,7 @@ int count_vehicles(const struct Lane *lane)
     return lane->count;
 }
 
-int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged)
+int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged, enum Maneuver maneuver)
 {
     struct VehicleNode *node = malloc(sizeof *node);
 
@@ -18,6 +18,7 @@ int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged)
     node->vehicle.id = id;
     node->vehicle.arrival_step = arrival_step;
     node->vehicle.privileged = privileged;
+    node->vehicle.maneuver = maneuver;
     node->next = NULL;
 
     if (lane->tail != NULL) {
