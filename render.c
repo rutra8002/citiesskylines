@@ -127,15 +127,17 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
     }
 }
 
-static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, int count)
+// pojazd uprzywilejowany to pogrubione '!', zwykly to jakis rombik
+static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue)
 {
     int limit;
-    chtype car;
+    int count = count_vehicles(queue);
+    chtype color;
 
     if (light == GREEN) {
-        car = ACS_DIAMOND | COLOR_PAIR(PAIR_GREEN);
+        color = COLOR_PAIR(PAIR_GREEN);
     } else {
-        car = ACS_DIAMOND | COLOR_PAIR(PAIR_RED);
+        color = COLOR_PAIR(PAIR_RED);
     }
 
     if (id == NORTH || id == SOUTH) {
@@ -150,9 +152,18 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
 
     struct Point slot = stop_point(box, id, lane);
     struct Point step = queue_step(id);
+    const struct VehicleNode *node = queue->head;
 
-    for (int i = 0; i < count; i++) {
-        put(slot.x + i * step.x, slot.y + i * step.y, car);
+    for (int i = 0; i < count; i++, node = node->next) {
+        chtype symbol;
+
+        if (node->vehicle.privileged) {
+            symbol = '!' | A_BOLD;
+        } else {
+            symbol = ACS_DIAMOND;
+        }
+
+        put(slot.x + i * step.x, slot.y + i * step.y, symbol | color);
     }
 }
 
@@ -194,7 +205,7 @@ void render_draw(const struct Intersection *intersection, const struct Animation
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
-            draw_cars(&box, (enum ApproachId)i, l, approach->light, count_vehicles(&approach->lanes[l]));
+            draw_cars(&box, (enum ApproachId)i, l, approach->light, &approach->lanes[l]);
         }
     }
 

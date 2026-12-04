@@ -51,7 +51,14 @@ void animation_draw(const struct IntersectionBox *box, const struct Animation *a
         const struct MovingVehicle *moving = &animation->moving[i];
         struct Path path = build_path(box, moving->from, moving->lane, moving->maneuver);
         struct Point position = path_position(&path, moving->progress);
+        chtype symbol;
 
-        mvaddch(position.y, position.x, ACS_DIAMOND | COLOR_PAIR(PAIR_GREEN));
+        if (moving->vehicle.privileged) {
+            symbol = '!' | A_BOLD;
+        } else {
+            symbol = ACS_DIAMOND;
+        }
+
+        mvaddch(position.y, position.x, symbol | COLOR_PAIR(PAIR_GREEN));
     }
 }

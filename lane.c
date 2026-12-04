@@ -6,7 +6,8 @@ int count_vehicles(const struct Lane *lane)
 {
     return lane->count;
 }
-int add_vehicle(struct Lane *lane, int id, int arrival_step)
+
+int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged)
 {
     struct VehicleNode *node = malloc(sizeof *node);
 
@@ -16,6 +17,7 @@ int add_vehicle(struct Lane *lane, int id, int arrival_step)
 
     node->vehicle.id = id;
     node->vehicle.arrival_step = arrival_step;
+    node->vehicle.privileged = privileged;
     node->next = NULL;
 
     if (lane->tail != NULL) {
@@ -70,4 +72,16 @@ int approach_queue_length(const struct Approach *approach)
         sum += count_vehicles(&approach->lanes[l]);
     }
     return sum;
+}
+
+bool approach_has_privileged(const struct Approach *approach)
+{
+    for (int l = 0; l < approach->lane_count; l++) {
+        for (const struct VehicleNode *node = approach->lanes[l].head; node != NULL; node = node->next) {
+            if (node->vehicle.privileged) {
+                return true;
+            }
+        }
+    }
+    return false;
 }

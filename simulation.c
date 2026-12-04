@@ -39,16 +39,60 @@ static void serve_green_approaches(struct Intersection *intersection)
                 intersection->stats.total_wait += intersection->step - served.arrival_step;
 
                 if (intersection->released_count < MAX_RELEASED) {
-                    intersection->released[intersection->released_count++] =
-                        (struct Released){ (enum ApproachId)i, l, served };
+                    intersection->released[intersection->released_count++] = (struct Released){ (enum ApproachId)i, l, served };
                 }
             }
         }
     }
 }
 
+static bool phase_has_privileged(const struct Intersection *intersection, enum Phase phase)
+{
+    int first;
+
+    if (phase == PHASE_NS) {
+        first = NORTH;
+    } else {
+        first = EAST;
+    }
+
+    if (approach_has_privileged(&intersection->approaches[first])) {
+        return true;
+    }
+    if (approach_has_privileged(&intersection->approaches[first + 1])) {
+        return true;
+    }
+    return false;
+}
+
+static void switch_for_privileged(struct Intersection *intersection)
+{
+    enum Phase other;
+
+    if (intersection->phase == PHASE_NS) {
+        other = PHASE_EW;
+    } else {
+        other = PHASE_NS;
+    }
+
+    if (phase_has_privileged(intersection, intersection->phase)) {
+        return;  // uprzyliwejowany ma zielone
+    }
+
+    if (phase_has_privileged(intersection, other)) {
+        intersection->phase = other;
+        intersection->phase_timer = 0;
+        simulation_apply_phase(intersection);
+    }
+}
+
 static void update_lights(struct Intersection *intersection, const struct Config *config)
 {
+    if (phase_has_privileged(intersection, intersection->phase)) {
+        intersection->phase_timer = 0;
+        return;
+    }
+
     intersection->phase_timer++;
 
     if (intersection->phase_timer >= config->light_duration) {
@@ -75,7 +119,7 @@ static void spawn_vehicles(struct Intersection *intersection, const struct Confi
 
         struct Lane *lane = &intersection->approaches[event->approach].lanes[event->lane];
 
-        if (!add_vehicle(lane, i + 1, step)) {
+        if (!add_vehicle(lane, i + 1, step, event->privileged)) {
             fprintf(stderr, "warning: out of memory, vehicle %d dropped at step %d\n", i + 1, step);
         }
     }
@@ -95,7 +139,7 @@ static void spawn_random_vehicles(struct Intersection *intersection, const struc
         int lane_index = rand() % approach->lane_count;
         int id = intersection->next_vehicle_id++;
 
-        if (!add_vehicle(&approach->lanes[lane_index], id, step)) {
+        if (!add_vehicle(&approach->lanes[lane_index], id, step, false)) {
             fprintf(stderr, "warning: out of memory, vehicle %d dropped at step %d\n", id, step);
         }
     }
@@ -137,6 +181,7 @@ void simulation_step(struct Intersection *intersection, const struct Config *con
 {
     intersection->released_count = 0;
 
+    switch_for_privileged(intersection);
     serve_green_approaches(intersection);
     update_lights(intersection, config);
     intersection->step++;

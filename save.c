@@ -171,12 +171,13 @@ static int check_saved_state(const struct Config *config, const struct Intersect
     return 1;
 }
 
+// wczytane auta sa zwykle (zapis nie przechowuje flagi uprzywilejowania)
 static int restore_cars(struct Intersection *state, const struct Config *config, int cars[4][MAX_LANES])
 {
     for (int i = 0; i < 4; i++) {
         for (int l = 0; l < config->lane_count[i]; l++) {
             for (int n = 0; n < cars[i][l]; n++) {
-                if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step)) {
+                if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step, false)) {
                     snprintf(last_error, sizeof(last_error), "save error: out of memory");
                     return 0;
                 }

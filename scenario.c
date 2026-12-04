@@ -36,7 +36,7 @@ static int read_lane_count(struct Config *config, int line_number, const char *n
 }
 
 // the upper lane limit is checked later in check_events, lane counts may come after events in the file
-static int read_event(struct Config *config, int line_number, int step, const char *name, int lane)
+static int read_event(struct Config *config, int line_number, int step, const char *name, int lane, bool privileged)
 {
     int approach = approach_from_name(name);
 
@@ -57,6 +57,7 @@ static int read_event(struct Config *config, int line_number, int step, const ch
     event->step = step;
     event->approach = (enum ApproachId)approach;
     event->lane = lane - 1;
+    event->privileged = privileged;
     return 1;
 }
 
@@ -127,8 +128,13 @@ static int parse_line(struct Config *config, const char *line, int line_number)
     }
 
     used = 0;
+    if (sscanf(line, "%d %15s %d emergency %n", &value, name, &lane, &used) == 3 && is_blank(line + used)) {
+        return read_event(config, line_number, value, name, lane, true);
+    }
+
+    used = 0;
     if (sscanf(line, "%d %15s %d %n", &value, name, &lane, &used) == 3 && is_blank(line + used)) {
-        return read_event(config, line_number, value, name, lane);
+        return read_event(config, line_number, value, name, lane, false);
     }
 
     used = 0;

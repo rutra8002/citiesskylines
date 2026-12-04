@@ -20,6 +20,7 @@ extern const char *const approach_names[4];
 struct Vehicle {
     int id;
     int arrival_step;
+    bool privileged;
 };
 
 struct VehicleNode {
@@ -43,6 +44,7 @@ struct ScenarioEvent {
     int step;
     enum ApproachId approach;
     int lane;  // starts from 0
+    bool privileged;
 };
 
 struct Config {
