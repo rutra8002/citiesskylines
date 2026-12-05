@@ -9,7 +9,6 @@
 #define MAX_LANES 10
 #define MAX_EVENTS 1000
 #define APPROACH_COUNT 4
-#define MAX_RELEASED (APPROACH_COUNT * MAX_LANES)
 #define MANEUVER_COUNT 3
 
 // format widths are one less than the buffers they fill, leaving room for '\0'
@@ -79,13 +78,6 @@ struct Stats {
     int max_queue[APPROACH_COUNT];
 };
 
-// vehicle that passed the stop line
-struct Released {
-    enum ApproachId approach;
-    int lane;
-    struct Vehicle vehicle;
-};
-
 struct Intersection {
     struct Approach approaches[APPROACH_COUNT];
     int step;
@@ -94,6 +86,4 @@ struct Intersection {
     int phase_timer;
     int next_vehicle_id;            // id for the next randomly generated vehicle
     struct Stats stats;
-    struct Released released[MAX_RELEASED];  // vehicles that passed the stop line in the last step
-    int released_count;
 };

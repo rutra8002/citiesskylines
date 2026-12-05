@@ -1,5 +1,6 @@
 #include "simulation.h"
 #include "lane.h"
+#include "ui/animation.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <time.h>
@@ -21,7 +22,7 @@ void simulation_apply_phase(struct Intersection *intersection)
     intersection->approaches[WEST].light = ew_light;
 }
 
-static void serve_green_approaches(struct Intersection *intersection)
+static void serve_green_approaches(struct Intersection *intersection, struct Animation *animation)
 {
     for (int i = 0; i < APPROACH_COUNT; i++) {
         struct Approach *approach = &intersection->approaches[i];
@@ -31,16 +32,15 @@ static void serve_green_approaches(struct Intersection *intersection)
         }
 
         for (int l = 0; l < approach->lane_count; l++) {
-            struct Vehicle served;
+            struct Vehicle front;
 
-            if (remove_vehicle(&approach->lanes[l], &served)) {
+            // a car leaves its lane only when the junction can actually take it
+            if (lane_front(&approach->lanes[l], &front) &&
+                animation_admit(animation, intersection, (enum ApproachId)i, l, front)) {
+                remove_vehicle(&approach->lanes[l], &front);
                 intersection->total_served++;
                 intersection->stats.served[i]++;
-                intersection->stats.total_wait += intersection->step - served.arrival_step;
-
-                if (intersection->released_count < MAX_RELEASED) {
-                    intersection->released[intersection->released_count++] = (struct Released){ (enum ApproachId)i, l, served };
-                }
+                intersection->stats.total_wait += intersection->step - front.arrival_step;
             }
         }
     }
@@ -168,7 +168,6 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
     intersection->phase_timer = 0;
     intersection->next_vehicle_id = config->event_count + 1;
     intersection->stats = (struct Stats){0};
-    intersection->released_count = 0;
     srand((unsigned int)time(NULL));
 
     simulation_apply_phase(intersection);
@@ -177,12 +176,10 @@ void simulation_init(struct Intersection *intersection, const struct Config *con
     update_max_queues(intersection);
 }
 
-void simulation_step(struct Intersection *intersection, const struct Config *config)
+void simulation_step(struct Intersection *intersection, const struct Config *config, struct Animation *animation)
 {
-    intersection->released_count = 0;
-
     switch_for_privileged(intersection);
-    serve_green_approaches(intersection);
+    serve_green_approaches(intersection, animation);
     update_lights(intersection, config);
     intersection->step++;
     spawn_vehicles(intersection, config, intersection->step);

@@ -13,7 +13,6 @@
 #define LEGEND_INDENT 4
 #define LEGEND_GAP 1
 #define INFO_GAP 2
-#define QUEUE_GAP 1     // space left between a queue and cars waiting at the stop line
 #define MENU_FIRST_ROW 2
 #define MENU_INDENT 2
 #define MENU_ERROR_ROW 6
@@ -136,27 +135,8 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
     }
 }
 
-// number of queue cells taken by cars that already left the simulation queue
-static int waiting_offset(const struct Animation *animation, enum ApproachId id, int lane)
-{
-    int offset = 0;
-
-    for (int i = 0; i < animation->count; i++) {
-        const struct MovingVehicle *moving = &animation->moving[i];
-
-        if (moving->from == id && moving->lane == lane && moving->progress <= 0) {
-            int behind = -moving->progress;
-
-            if (behind + QUEUE_GAP > offset) {
-                offset = behind + QUEUE_GAP;  // leave one cell between the last waiter and the queue
-            }
-        }
-    }
-    return offset;
-}
-
 // the arrow shows where the car is going to drive, emergency cars are inverse/yellow
-static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue, int reserved)
+static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue)
 {
     int limit;
     int count = count_vehicles(queue);
@@ -174,20 +154,13 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
         limit = (ARM_COLS - 2 * ARM_EDGE_GAP) / CAR_STEP_COLS + ARM_EDGE_GAP;
     }
 
-    if (count > limit - reserved) {
-        count = limit - reserved;
-    }
-    if (count < 0) {
-        count = 0;
+    if (count > limit) {
+        count = limit;
     }
 
     struct Point slot = stop_point(box, id, lane);
     struct Point step = queue_step(id);
     const struct VehicleNode *node = queue->head;
-
-    // the cars that already left the simulation queue occupy the slots right in front
-    slot.x += reserved * step.x;
-    slot.y += reserved * step.y;
 
     for (int i = 0; i < count; i++, node = node->next) {
         struct Point position = { slot.x + i * step.x, slot.y + i * step.y };
@@ -240,9 +213,7 @@ void render_draw(const struct Intersection *intersection, const struct Animation
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
-            int reserved = waiting_offset(animation, (enum ApproachId)i, l);
-
-            draw_cars(&box, (enum ApproachId)i, l, approach->light, &approach->lanes[l], reserved);
+            draw_cars(&box, (enum ApproachId)i, l, approach->light, &approach->lanes[l]);
         }
     }
 

@@ -58,7 +58,7 @@ static bool run_menu(const char *scenario_path, struct Config *config, struct In
 
 static void step(struct Intersection *intersection, const struct Config *config, struct Animation *animation)
 {
-    simulation_step(intersection, config);
+    simulation_step(intersection, config, animation);
     animation_update(animation, intersection);
 }
 
@@ -90,6 +90,7 @@ int main(int argc, char **argv)
     bool running = false;
     const char *status = "";
 
+    animation_reset(&animation);
     render_draw(&intersection, &animation, running, status);
 
     while (true) {

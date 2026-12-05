@@ -7,6 +7,15 @@ int count_vehicles(const struct Lane *lane)
     return lane->count;
 }
 
+bool lane_front(const struct Lane *lane, struct Vehicle *front)
+{
+    if (lane->head == NULL) {
+        return false;
+    }
+    *front = lane->head->vehicle;
+    return true;
+}
+
 int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged, enum Maneuver maneuver)
 {
     struct VehicleNode *node = malloc(sizeof *node);

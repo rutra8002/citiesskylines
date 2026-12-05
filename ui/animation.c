@@ -68,15 +68,6 @@ static struct IntersectionBox virtual_box(const struct Intersection *intersectio
     };
 }
 
-static int path_duration(const struct Intersection *intersection, enum ApproachId from, int from_lane, enum ApproachId to, int to_lane)
-{
-    struct IntersectionBox box = virtual_box(intersection);
-    struct Path path;
-
-    path_build(&path, &box, from, from_lane, to, to_lane);
-    return path_length(&path);
-}
-
 static void build_moving_path(struct Path *path, const struct IntersectionBox *box, const struct MovingVehicle *moving)
 {
     enum ApproachId to = animation_destination(moving->from, moving->vehicle.maneuver);
@@ -103,34 +94,55 @@ void animation_reset(struct Animation *animation)
     *animation = (struct Animation){0};
 }
 
-static void start_moving(struct Animation *animation, const struct Intersection *intersection, const struct Released *released)
+static bool same_point(struct Point a, struct Point b)
+{
+    return a.x == b.x && a.y == b.y;
+}
+
+// a cell is taken if a car sits there or will move there on the next tick
+static bool cell_taken(const struct Animation *animation, const struct IntersectionBox *box, struct Point cell)
+{
+    for (int i = 0; i < animation->count; i++) {
+        const struct MovingVehicle *car = &animation->moving[i];
+
+        if (same_point(animation_position(box, car, car->progress), cell) ||
+            same_point(animation_position(box, car, car->progress + MOVE_STEP), cell)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool animation_admit(struct Animation *animation, const struct Intersection *intersection,
+                     enum ApproachId from, int lane, struct Vehicle vehicle)
 {
     if (animation->count >= MAX_MOVING) {
-        return;
+        return false;
     }
 
-    enum Maneuver maneuver = released->vehicle.maneuver;
-    enum ApproachId to = animation_destination(released->approach, maneuver);
-    int to_lane = destination_lane(intersection, to, released->lane);
-    int progress = 0;
+    enum ApproachId to = animation_destination(from, vehicle.maneuver);
+    int to_lane = destination_lane(intersection, to, lane);
+    struct IntersectionBox box = virtual_box(intersection);
+    struct Path path;
 
-    // if the stop line is still busy, queue this car behind the cars already waiting there
-    for (int i = 0; i < animation->count; i++) {
-        const struct MovingVehicle *waiting = &animation->moving[i];
+    path_build(&path, &box, from, lane, to, to_lane);
 
-        if (waiting->from == released->approach && waiting->lane == released->lane && waiting->progress <= progress) {
-            progress = waiting->progress - MOVE_STEP;
-        }
+    struct Point start = path_position(&path, 0);
+    struct Point first = path_position(&path, MOVE_STEP);
+
+    if (cell_taken(animation, &box, start) || cell_taken(animation, &box, first)) {
+        return false;
     }
 
     animation->moving[animation->count++] = (struct MovingVehicle){
-        .vehicle = released->vehicle,
-        .from = released->approach,
-        .lane = released->lane,
+        .vehicle = vehicle,
+        .from = from,
+        .lane = lane,
         .to_lane = to_lane,
-        .progress = progress,
-        .duration = path_duration(intersection, released->approach, released->lane, to, to_lane),
+        .progress = 0,
+        .duration = path_length(&path),
     };
+    return true;
 }
 
 static bool cell_occupied(const struct Point *positions, const bool *alive, int count, int self, struct Point cell)
@@ -158,7 +170,7 @@ static void advance_moving(struct Animation *animation, const struct Intersectio
         order[i] = i;
     }
 
-    // cars further into the intersection move first, ties are broken by the right-hand rule
+    // cars further into the intersection move first, ties are broken by vehicle id
     for (int i = 1; i < count; i++) {
         int index = order[i];
         int j = i - 1;
@@ -202,8 +214,5 @@ static void advance_moving(struct Animation *animation, const struct Intersectio
 
 void animation_update(struct Animation *animation, const struct Intersection *intersection)
 {
-    for (int i = 0; i < intersection->released_count; i++) {
-        start_moving(animation, intersection, &intersection->released[i]);
-    }
     advance_moving(animation, intersection);
 }

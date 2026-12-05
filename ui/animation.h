@@ -3,7 +3,7 @@
 #include "layout.h"
 #include "../models.h"
 
-#define PATH_MARGIN_STEPS 2  // spare cells for a car queued behind the stop line
+#define PATH_MARGIN_STEPS 2  // spare cells beyond the end of a path
 #define MAX_TRAVEL_STEPS (LANE_COLS * OPPOSITE_APPROACHES * MAX_LANES + ARM_COLS + \
                           LANE_ROWS * OPPOSITE_APPROACHES * MAX_LANES + ARM_ROWS + \
                           PATH_MARGIN_STEPS)
@@ -25,6 +25,10 @@ struct Animation {
 };
 
 void animation_reset(struct Animation *animation);
+
+// admits one queued car into the junction; false means its entry cells are occupied
+bool animation_admit(struct Animation *animation, const struct Intersection *intersection,
+                     enum ApproachId from, int lane, struct Vehicle vehicle);
 
 void animation_update(struct Animation *animation, const struct Intersection *intersection);
 
