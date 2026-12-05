@@ -91,63 +91,11 @@ struct Point animation_position(const struct IntersectionBox *box, const struct 
     build_moving_path(&path, box, moving);
     return path_position(&path, progress);
 }
-
-// the approach a car would come from if it were on the right of `id`
-static enum ApproachId right_of(enum ApproachId id)
-{
-    switch (id) {
-        case NORTH: return WEST;
-        case WEST:  return SOUTH;
-        case SOUTH: return EAST;
-        case EAST:  return NORTH;
-    }
-    return id;
-}
-
 // true when `a` should move before `b` when both want the same cell
 static bool comes_first(const struct MovingVehicle *a, const struct MovingVehicle *b)
 {
-    bool a_inside = a->progress > 0;
-    bool b_inside = b->progress > 0;
-
-    // a car that already entered the intersection never yields to a car still outside
-    if (a_inside != b_inside) {
-        return a_inside;
-    }
-
-    if (a_inside) {
-        // both are inside: the car that entered first keeps going
-        if (a->progress != b->progress) {
-            return a->progress > b->progress;
-        }
-        return a->vehicle.id < b->vehicle.id;
-    }
-
-    // both are still outside: decide who gets to enter first
-    if (a->from == b->from) {
-        // same approach, only the vehicle id can decide
-    } else if (a->from == opposite(b->from)) {
-        // opposite approaches: a left turn crosses the oncoming car, so it yields
-        bool a_left = a->vehicle.maneuver == MANEUVER_LEFT;
-        bool b_left = b->vehicle.maneuver == MANEUVER_LEFT;
-
-        if (a_left != b_left) {
-            return !a_left;
-        }
-    } else {
-        // perpendicular approaches: the car on the right goes first
-        if (b->from == right_of(a->from)) {
-            return false;
-        }
-        if (a->from == right_of(b->from)) {
-            return true;
-        }
-    }
-
-    if (a->progress != b->progress) {
-        return a->progress > b->progress;
-    }
-    return a->vehicle.id < b->vehicle.id;
+    if (a->progress != b->progress) return a->progress > b->progress; // further ahead first
+    return a->vehicle.id < b->vehicle.id;                             // stable tie-break
 }
 
 void animation_reset(struct Animation *animation)

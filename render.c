@@ -188,11 +188,7 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
             continue;
         }
 
-        if (node->vehicle.privileged) {
-            symbol |= A_BOLD;
-        }
-
-        put(position.x, position.y, symbol | color);
+        put(position.x, position.y, symbol | (node->vehicle.privileged ? EMERGENCY_ATTR : color));
     }
 }
 
@@ -208,6 +204,7 @@ void render_init()
         use_default_colors();
         init_pair(PAIR_GREEN, COLOR_GREEN, -1);
         init_pair(PAIR_RED, COLOR_RED, -1);
+        init_pair(PAIR_EMERGENCY, COLOR_YELLOW, -1);
     }
 
 }
@@ -267,7 +264,7 @@ void render_draw(const struct Intersection *intersection, const struct Animation
     }
 
     mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
-    mvprintw(y + LEGEND_ROWS + 2, 0, "arrows show exit direction, bold = privileged   %s", status);
+    mvprintw(y + LEGEND_ROWS + 2, 0, "arrows = exit direction, inverse/yellow = emergency   %s", status);
 
     refresh();
 }
