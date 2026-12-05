@@ -30,12 +30,16 @@ int save_state(const char *path, const struct Intersection *intersection)
         fprintf(file, "%s_max_queue: %d\n", approach_names[i], intersection->stats.max_queue[i]);
     }
 
-    // number of cars waiting in every lane
+    // car: <approach> <lane> <id> <arrival step> <maneuver> <privileged>
     for (int i = 0; i < APPROACH_COUNT; i++) {
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
-            fprintf(file, "cars: %s %d %d\n", approach_names[i], l + 1, count_vehicles(&approach->lanes[l]));
+            for (const struct VehicleNode *node = approach->lanes[l].head; node != NULL; node = node->next) {
+                const struct Vehicle *vehicle = &node->vehicle;
+
+                fprintf(file, "car: %s %d %d %d %d %d\n", approach_names[i], l + 1, vehicle->id, vehicle->arrival_step, (int)vehicle->maneuver, vehicle->privileged ? 1 : 0);
+            }
         }
     }
 
@@ -99,28 +103,46 @@ static int read_state_value(struct Intersection *state, int line_number, const c
     return NOT_STATE_LINE;
 }
 
-static int read_car_count(const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], int line_number, const char *name, int lane, int count, char *error)
+// cars are written in queue order, so appending while parsing rebuilds the same queues
+static int read_car(struct Intersection *state, const struct Config *config, int line_number, const char *name, int lane, int id, int arrival, int maneuver, int privileged, char *error)
 {
     int approach = approach_from_name(name);
 
     if (approach == -1) {
-        return fail(error, line_number, "unknown approach in cars entry");
+        return fail(error, line_number, "unknown approach in car entry");
     }
     if (lane < 1 || lane > config->lane_count[approach]) {
         return fail(error, line_number, "cars entry: this lane does not exist in the scenario");
     }
-    if (count < 0 || count > MAX_SAVED_CARS) {
-        return fail(error, line_number, "cars entry: number of cars out of range");
+    if (id <= 0 || id >= state->next_vehicle_id) {
+        return fail(error, line_number, "cars entry: vehicle id out of range");
     }
-    cars[approach][lane - 1] = count;
+    if (arrival < 0 || arrival > state->step) {
+        return fail(error, line_number, "cars entry: arrival step out of range");
+    }
+    if (maneuver < MANEUVER_LEFT || maneuver > MANEUVER_RIGHT) {
+        return fail(error, line_number, "cars entry: unknown maneuver");
+    }
+    if (privileged != 0 && privileged != 1) {
+        return fail(error, line_number, "cars entry: privileged must be 0 or 1");
+    }
+
+    struct Lane *target = &state->approaches[approach].lanes[lane - 1];
+
+    if (count_vehicles(target) >= MAX_SAVED_CARS) {
+        return fail(error, line_number, "cars entry: too many cars in one lane");
+    }
+    if (!add_vehicle(target, id, arrival, privileged, (enum Maneuver)maneuver)) {
+        return fail(error, line_number, "out of memory");
+    }
     return 1;
 }
 
-static int parse_line(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], const char *line, int line_number, char *error)
+static int parse_line(struct Intersection *state, const struct Config *config, const char *line, int line_number, char *error)
 {
     char key[KEY_SIZE], name[NAME_SIZE];
     long number;
-    int value, lane, count, used;
+    int value, lane, id, arrival, maneuver, privileged, used;
 
     used = 0;
     if (sscanf(line, KEY_SCAN ": %ld %n", key, &number, &used) == 2 && is_blank(line + used)) {
@@ -142,8 +164,8 @@ static int parse_line(struct Intersection *state, const struct Config *config, i
     }
 
     used = 0;
-    if (sscanf(line, "cars: " NAME_TOKEN_SCAN " %d %d %n", name, &lane, &count, &used) == 3 && is_blank(line + used)) {
-        return read_car_count(config, cars, line_number, name, lane, count, error);
+    if (sscanf(line, "car: " NAME_TOKEN_SCAN " %d %d %d %d %d %n", name, &lane, &id, &arrival, &maneuver, &privileged, &used) == 6 && is_blank(line + used)) {
+        return read_car(state, config, line_number, name, lane, id, arrival, maneuver, privileged, error);
     }
 
     return fail(error, line_number, "invalid line");
@@ -162,22 +184,6 @@ static int check_saved_state(const struct Config *config, const struct Intersect
     return 1;
 }
 
-// restored cars are generic: the save format does not store privileges or maneuvers
-static int restore_cars(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], char *error)
-{
-    for (int i = 0; i < APPROACH_COUNT; i++) {
-        for (int l = 0; l < config->lane_count[i]; l++) {
-            for (int n = 0; n < cars[i][l]; n++) {
-                if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step, false, random_maneuver())) {
-                    snprintf(error, ERROR_SIZE, "save error: out of memory");
-                    return 0;
-                }
-            }
-        }
-    }
-    return 1;
-}
-
 int save_load(const char *path, const struct Config *config, struct Intersection *state, char *error)
 {
     error[0] = '\0';
@@ -189,7 +195,6 @@ int save_load(const char *path, const struct Config *config, struct Intersection
         return 0;
     }
 
-    int cars[APPROACH_COUNT][MAX_LANES] = {0};
     char line[BUFFER_SIZE];
     int line_number = 0;
 
@@ -203,12 +208,12 @@ int save_load(const char *path, const struct Config *config, struct Intersection
         if (is_blank(line)) {
             continue;
         }
-        if (!parse_line(state, config, cars, line, line_number, error)) {
+        if (!parse_line(state, config, line, line_number, error)) {
             fclose(file);
             return 0;
         }
     }
     fclose(file);
 
-    return check_saved_state(config, state, error) && restore_cars(state, config, cars, error);
+    return check_saved_state(config, state, error);
 }
