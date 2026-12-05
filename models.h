@@ -1,6 +1,7 @@
 #pragma once
 
 #define TICK_MS 500
+#define ERROR_SIZE 200  // longest error message kept, in characters
 
 #define DEFAULT_LIGHT_DURATION 10
 #define MAX_LIGHT_DURATION 100

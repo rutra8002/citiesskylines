@@ -7,16 +7,8 @@
 #include <string.h>
 
 #define BUFFER_SIZE 100
-#define ERROR_SIZE 200        // longest error message kept, in characters
 #define MAX_SAVED_CARS 100000 // cars allowed in one lane of a save file, protects against absurd values
 #define NOT_STATE_LINE (-1)
-
-static char last_error[ERROR_SIZE];
-
-const char *save_last_error()
-{
-    return last_error;
-}
 
 int save_state(const char *path, const struct Intersection *intersection)
 {
@@ -50,21 +42,21 @@ int save_state(const char *path, const struct Intersection *intersection)
     return fclose(file) == 0;
 }
 
-static int fail(int line_number, const char *message)
+static int fail(char *error, int line_number, const char *message)
 {
-    snprintf(last_error, sizeof(last_error), "save error, line %d: %s", line_number, message);
+    snprintf(error, ERROR_SIZE, "save error, line %d: %s", line_number, message);
     return 0;
 }
 
-static int read_approach_stat(int line_number, const char *name, int value, int target[APPROACH_COUNT])
+static int read_approach_stat(int line_number, const char *name, int value, int target[APPROACH_COUNT], char *error)
 {
     int approach = approach_from_name(name);
 
     if (approach == -1) {
-        return fail(line_number, "unknown approach in statistics");
+        return fail(error, line_number, "unknown approach in statistics");
     }
     if (value < 0) {
-        return fail(line_number, "statistic must not be negative");
+        return fail(error, line_number, "statistic must not be negative");
     }
     target[approach] = value;
     return 1;
@@ -79,27 +71,27 @@ static int *state_int_field(struct Intersection *state, const char *key)
     return NULL;
 }
 
-static int read_state_value(struct Intersection *state, int line_number, const char *key, long number)
+static int read_state_value(struct Intersection *state, int line_number, const char *key, long number, char *error)
 {
     int *field = state_int_field(state, key);
 
     if (field != NULL) {
         if (number < 0 || number > INT_MAX) {
-            return fail(line_number, "value out of range");
+            return fail(error, line_number, "value out of range");
         }
         *field = (int)number;
         return 1;
     }
     if (strcmp(key, "phase") == 0) {
         if (number != PHASE_NS && number != PHASE_EW) {
-            return fail(line_number, "phase must be 0 (north-south) or 1 (east-west)");
+            return fail(error, line_number, "phase must be 0 (north-south) or 1 (east-west)");
         }
         state->phase = (enum Phase)number;
         return 1;
     }
     if (strcmp(key, "total_wait") == 0) {
         if (number < 0) {
-            return fail(line_number, "value must not be negative");
+            return fail(error, line_number, "value must not be negative");
         }
         state->stats.total_wait = number;
         return 1;
@@ -107,24 +99,24 @@ static int read_state_value(struct Intersection *state, int line_number, const c
     return NOT_STATE_LINE;
 }
 
-static int read_car_count(const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], int line_number, const char *name, int lane, int count)
+static int read_car_count(const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], int line_number, const char *name, int lane, int count, char *error)
 {
     int approach = approach_from_name(name);
 
     if (approach == -1) {
-        return fail(line_number, "unknown approach in cars entry");
+        return fail(error, line_number, "unknown approach in cars entry");
     }
     if (lane < 1 || lane > config->lane_count[approach]) {
-        return fail(line_number, "cars entry: this lane does not exist in the scenario");
+        return fail(error, line_number, "cars entry: this lane does not exist in the scenario");
     }
     if (count < 0 || count > MAX_SAVED_CARS) {
-        return fail(line_number, "cars entry: number of cars out of range");
+        return fail(error, line_number, "cars entry: number of cars out of range");
     }
     cars[approach][lane - 1] = count;
     return 1;
 }
 
-static int parse_line(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], const char *line, int line_number)
+static int parse_line(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], const char *line, int line_number, char *error)
 {
     char key[KEY_SIZE], name[NAME_SIZE];
     long number;
@@ -132,7 +124,7 @@ static int parse_line(struct Intersection *state, const struct Config *config, i
 
     used = 0;
     if (sscanf(line, KEY_SCAN ": %ld %n", key, &number, &used) == 2 && is_blank(line + used)) {
-        int result = read_state_value(state, line_number, key, number);
+        int result = read_state_value(state, line_number, key, number, error);
 
         if (result != NOT_STATE_LINE) {
             return result;
@@ -141,43 +133,43 @@ static int parse_line(struct Intersection *state, const struct Config *config, i
 
     used = 0;
     if (sscanf(line, NAME_SCAN "_served: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
-        return read_approach_stat(line_number, name, value, state->stats.served);
+        return read_approach_stat(line_number, name, value, state->stats.served, error);
     }
 
     used = 0;
     if (sscanf(line, NAME_SCAN "_max_queue: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
-        return read_approach_stat(line_number, name, value, state->stats.max_queue);
+        return read_approach_stat(line_number, name, value, state->stats.max_queue, error);
     }
 
     used = 0;
     if (sscanf(line, "cars: " NAME_TOKEN_SCAN " %d %d %n", name, &lane, &count, &used) == 3 && is_blank(line + used)) {
-        return read_car_count(config, cars, line_number, name, lane, count);
+        return read_car_count(config, cars, line_number, name, lane, count, error);
     }
 
-    return fail(line_number, "invalid line");
+    return fail(error, line_number, "invalid line");
 }
 
-static int check_saved_state(const struct Config *config, const struct Intersection *state)
+static int check_saved_state(const struct Config *config, const struct Intersection *state, char *error)
 {
     if (state->phase_timer >= config->light_duration) {
-        snprintf(last_error, sizeof(last_error), "save error: phase_timer %d is not below light_duration %d", state->phase_timer, config->light_duration);
+        snprintf(error, ERROR_SIZE, "save error: phase_timer %d is not below light_duration %d", state->phase_timer, config->light_duration);
         return 0;
     }
     if (state->next_vehicle_id <= config->event_count) {
-        snprintf(last_error, sizeof(last_error), "save error: next_vehicle_id overlaps scenario vehicle ids");
+        snprintf(error, ERROR_SIZE, "save error: next_vehicle_id overlaps scenario vehicle ids");
         return 0;
     }
     return 1;
 }
 
-// wczytane auta sa zwykle (zapis nie przechowuje flagi uprzywilejowania)
-static int restore_cars(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES])
+// restored cars are generic: the save format does not store privileges or maneuvers
+static int restore_cars(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], char *error)
 {
     for (int i = 0; i < APPROACH_COUNT; i++) {
         for (int l = 0; l < config->lane_count[i]; l++) {
             for (int n = 0; n < cars[i][l]; n++) {
                 if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step, false, random_maneuver())) {
-                    snprintf(last_error, sizeof(last_error), "save error: out of memory");
+                    snprintf(error, ERROR_SIZE, "save error: out of memory");
                     return 0;
                 }
             }
@@ -186,14 +178,14 @@ static int restore_cars(struct Intersection *state, const struct Config *config,
     return 1;
 }
 
-int save_load(const char *path, const struct Config *config, struct Intersection *state)
+int save_load(const char *path, const struct Config *config, struct Intersection *state, char *error)
 {
-    last_error[0] = '\0';
+    error[0] = '\0';
 
     FILE *file = fopen(path, "r");
 
     if (file == NULL) {
-        snprintf(last_error, sizeof(last_error), "error: cannot open save file '%s'", path);
+        snprintf(error, ERROR_SIZE, "error: cannot open save file '%s'", path);
         return 0;
     }
 
@@ -206,17 +198,17 @@ int save_load(const char *path, const struct Config *config, struct Intersection
 
         if (strchr(line, '\n') == NULL && !feof(file)) {
             fclose(file);
-            return fail(line_number, "line too long");
+            return fail(error, line_number, "line too long");
         }
         if (is_blank(line)) {
             continue;
         }
-        if (!parse_line(state, config, cars, line, line_number)) {
+        if (!parse_line(state, config, cars, line, line_number, error)) {
             fclose(file);
             return 0;
         }
     }
     fclose(file);
 
-    return check_saved_state(config, state) && restore_cars(state, config, cars);
+    return check_saved_state(config, state, error) && restore_cars(state, config, cars, error);
 }

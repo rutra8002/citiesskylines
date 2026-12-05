@@ -8,19 +8,19 @@
 
 // loads the scenario, and the saved state on top of it when from_save is set
 // returns false on error
-static bool start_simulation(const char *scenario_path, bool from_save, struct Config *config, struct Intersection *intersection, const char **message)
+static bool start_simulation(const char *scenario_path, bool from_save, struct Config *config, struct Intersection *intersection, const char **message, char *error)
 {
     *config = (struct Config){0};
     simulation_reset(intersection);  // frees vehicles queued by a previous run
 
-    if (!scenario_load(scenario_path, config)) {
-        *message = scenario_last_error();
+    if (!scenario_load(scenario_path, config, error)) {
+        *message = error;
         return false;
     }
 
     if (from_save) {
-        if (!save_load(SAVE_PATH, config, intersection)) {
-            *message = save_last_error();
+        if (!save_load(SAVE_PATH, config, intersection, error)) {
+            *message = error;
             return false;
         }
         simulation_resume(intersection, config);
@@ -34,6 +34,7 @@ static bool start_simulation(const char *scenario_path, bool from_save, struct C
 static bool run_menu(const char *scenario_path, struct Config *config, struct Intersection *intersection)
 {
     const char *message = "";
+    char error[ERROR_SIZE];
     char command;
 
     while (true) {
@@ -42,11 +43,11 @@ static bool run_menu(const char *scenario_path, struct Config *config, struct In
         message = "";
 
         if (command == 'n') {
-            if (start_simulation(scenario_path, false, config, intersection, &message)) {
+            if (start_simulation(scenario_path, false, config, intersection, &message, error)) {
                 return true;
             }
         } else if (command == 'l') {
-            if (start_simulation(scenario_path, true, config, intersection, &message)) {
+            if (start_simulation(scenario_path, true, config, intersection, &message, error)) {
                 return true;
             }
         } else if (command == 'q') {
