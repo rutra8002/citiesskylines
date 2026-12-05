@@ -7,7 +7,6 @@
 #include <string.h>
 
 #define BUFFER_SIZE 100
-#define NAME_SIZE 16
 #define ERROR_SIZE 200        // longest error message kept, in characters
 #define MAX_SAVED_CARS 100000 // cars allowed in one lane of a save file, protects against absurd values
 #define NOT_STATE_LINE (-1)
@@ -34,13 +33,13 @@ int save_state(const char *path, const struct Intersection *intersection)
     fprintf(file, "next_vehicle_id: %d\n", intersection->next_vehicle_id);
     fprintf(file, "total_wait: %ld\n", intersection->stats.total_wait);
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         fprintf(file, "%s_served: %d\n", approach_names[i], intersection->stats.served[i]);
         fprintf(file, "%s_max_queue: %d\n", approach_names[i], intersection->stats.max_queue[i]);
     }
 
     // number of cars waiting in every lane
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
@@ -57,7 +56,7 @@ static int fail(int line_number, const char *message)
     return 0;
 }
 
-static int read_approach_stat(int line_number, const char *name, int value, int target[4])
+static int read_approach_stat(int line_number, const char *name, int value, int target[APPROACH_COUNT])
 {
     int approach = approach_from_name(name);
 
@@ -108,7 +107,7 @@ static int read_state_value(struct Intersection *state, int line_number, const c
     return NOT_STATE_LINE;
 }
 
-static int read_car_count(const struct Config *config, int cars[4][MAX_LANES], int line_number, const char *name, int lane, int count)
+static int read_car_count(const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], int line_number, const char *name, int lane, int count)
 {
     int approach = approach_from_name(name);
 
@@ -125,14 +124,14 @@ static int read_car_count(const struct Config *config, int cars[4][MAX_LANES], i
     return 1;
 }
 
-static int parse_line(struct Intersection *state, const struct Config *config, int cars[4][MAX_LANES], const char *line, int line_number)
+static int parse_line(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES], const char *line, int line_number)
 {
-    char key[32], name[NAME_SIZE];
+    char key[KEY_SIZE], name[NAME_SIZE];
     long number;
     int value, lane, count, used;
 
     used = 0;
-    if (sscanf(line, "%31[a-z_]: %ld %n", key, &number, &used) == 2 && is_blank(line + used)) {
+    if (sscanf(line, KEY_SCAN ": %ld %n", key, &number, &used) == 2 && is_blank(line + used)) {
         int result = read_state_value(state, line_number, key, number);
 
         if (result != NOT_STATE_LINE) {
@@ -141,17 +140,17 @@ static int parse_line(struct Intersection *state, const struct Config *config, i
     }
 
     used = 0;
-    if (sscanf(line, "%15[a-z]_served: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
+    if (sscanf(line, NAME_SCAN "_served: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
         return read_approach_stat(line_number, name, value, state->stats.served);
     }
 
     used = 0;
-    if (sscanf(line, "%15[a-z]_max_queue: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
+    if (sscanf(line, NAME_SCAN "_max_queue: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
         return read_approach_stat(line_number, name, value, state->stats.max_queue);
     }
 
     used = 0;
-    if (sscanf(line, "cars: %15s %d %d %n", name, &lane, &count, &used) == 3 && is_blank(line + used)) {
+    if (sscanf(line, "cars: " NAME_TOKEN_SCAN " %d %d %n", name, &lane, &count, &used) == 3 && is_blank(line + used)) {
         return read_car_count(config, cars, line_number, name, lane, count);
     }
 
@@ -172,9 +171,9 @@ static int check_saved_state(const struct Config *config, const struct Intersect
 }
 
 // wczytane auta sa zwykle (zapis nie przechowuje flagi uprzywilejowania)
-static int restore_cars(struct Intersection *state, const struct Config *config, int cars[4][MAX_LANES])
+static int restore_cars(struct Intersection *state, const struct Config *config, int cars[APPROACH_COUNT][MAX_LANES])
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         for (int l = 0; l < config->lane_count[i]; l++) {
             for (int n = 0; n < cars[i][l]; n++) {
                 if (!add_vehicle(&state->approaches[i].lanes[l], state->next_vehicle_id++, state->step, false, random_maneuver())) {
@@ -198,7 +197,7 @@ int save_load(const char *path, const struct Config *config, struct Intersection
         return 0;
     }
 
-    int cars[4][MAX_LANES] = {0};
+    int cars[APPROACH_COUNT][MAX_LANES] = {0};
     char line[BUFFER_SIZE];
     int line_number = 0;
 

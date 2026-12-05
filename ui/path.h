@@ -3,6 +3,9 @@
 #include "layout.h"
 
 #define MAX_PATH_POINTS 3  // start, turn corner, end
+#define PATH_START_INDEX 0
+#define PATH_CORNER_INDEX 1
+#define PATH_END_INDEX 2
 
 struct Path {
     struct Point points[MAX_PATH_POINTS];

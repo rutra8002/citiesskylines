@@ -3,8 +3,12 @@
 #include "layout.h"
 #include "../models.h"
 
-#define MAX_TRAVEL_STEPS (LANE_COLS * 2 * MAX_LANES + ARM_COLS + LANE_ROWS * 2 * MAX_LANES + ARM_ROWS + 2)
-#define MAX_MOVING (4 * MAX_LANES * MAX_TRAVEL_STEPS)
+#define PATH_MARGIN_STEPS 2  // spare cells for a car queued behind the stop line
+#define MAX_TRAVEL_STEPS (LANE_COLS * OPPOSITE_APPROACHES * MAX_LANES + ARM_COLS + \
+                          LANE_ROWS * OPPOSITE_APPROACHES * MAX_LANES + ARM_ROWS + \
+                          PATH_MARGIN_STEPS)
+#define MAX_MOVING (APPROACH_COUNT * MAX_LANES * MAX_TRAVEL_STEPS)
+#define MOVE_STEP 1
 
 struct MovingVehicle {
     struct Vehicle vehicle;

@@ -8,6 +8,15 @@
 
 #define HEADER_ROWS 3   // title, step line, blank line
 #define LEGEND_ROWS 4   // one line per approach
+#define TITLE_ROW 0
+#define STEP_ROW 1
+#define LEGEND_INDENT 4
+#define LEGEND_GAP 1
+#define INFO_GAP 2
+#define QUEUE_GAP 1     // space left between a queue and cars waiting at the stop line
+#define MENU_FIRST_ROW 2
+#define MENU_INDENT 2
+#define MENU_ERROR_ROW 6
 
 static void put(int x, int y, chtype ch)
 {
@@ -138,15 +147,15 @@ static int waiting_offset(const struct Animation *animation, enum ApproachId id,
         if (moving->from == id && moving->lane == lane && moving->progress <= 0) {
             int behind = -moving->progress;
 
-            if (behind + 1 > offset) {
-                offset = behind + 1;  // leave one cell between the last waiter and the queue
+            if (behind + QUEUE_GAP > offset) {
+                offset = behind + QUEUE_GAP;  // leave one cell between the last waiter and the queue
             }
         }
     }
     return offset;
 }
 
-// the arrow shows where the car is going to drive, privileged cars are bold
+// the arrow shows where the car is going to drive, emergency cars are inverse/yellow
 static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue, int reserved)
 {
     int limit;
@@ -160,9 +169,9 @@ static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int
     }
 
     if (id == NORTH || id == SOUTH) {
-        limit = ARM_ROWS - 1;
+        limit = ARM_ROWS - ARM_EDGE_GAP;
     } else {
-        limit = (ARM_COLS - 2) / CAR_STEP_COLS + 1;
+        limit = (ARM_COLS - 2 * ARM_EDGE_GAP) / CAR_STEP_COLS + ARM_EDGE_GAP;
     }
 
     if (count > limit - reserved) {
@@ -221,13 +230,13 @@ void render_draw(const struct Intersection *intersection, const struct Animation
 
     erase();
 
-    mvprintw(0, 0, "skrzyzowanie rutera");
-    mvprintw(1, 0, "step %d   served %d   [%s]", intersection->step, intersection->total_served, running ? "AUTO" : "PAUSED");
+    mvprintw(TITLE_ROW, 0, "skrzyzowanie rutera");
+    mvprintw(STEP_ROW, 0, "step %d   served %d   [%s]", intersection->step, intersection->total_served, running ? "AUTO" : "PAUSED");
 
     draw_road(&box);
     draw_lane_lines(&box, intersection);
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         const struct Approach *approach = &intersection->approaches[i];
 
         for (int l = 0; l < approach->lane_count; l++) {
@@ -237,13 +246,11 @@ void render_draw(const struct Intersection *intersection, const struct Animation
         }
     }
 
-    ///
     animation_draw(&box, animation, intersection);
-    ///
 
-    int y = last_row + 2;
+    int y = last_row + INFO_GAP;
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         const struct Approach *approach = &intersection->approaches[i];
         const char *light;
         short pair;
@@ -256,15 +263,15 @@ void render_draw(const struct Intersection *intersection, const struct Animation
             pair = PAIR_RED;
         }
 
-        mvprintw(y + i, 4, "%-6s ", approach_names[i]);
+        mvprintw(y + i, LEGEND_INDENT, "%-6s ", approach_names[i]);
         attron(COLOR_PAIR(pair));
         printw("%-5s", light);
         attroff(COLOR_PAIR(pair));
         printw(" lanes %d   cars %d", approach->lane_count, approach_queue_length(approach));
     }
 
-    mvprintw(y + LEGEND_ROWS + 1, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
-    mvprintw(y + LEGEND_ROWS + 2, 0, "arrows = exit direction, inverse/yellow = emergency   %s", status);
+    mvprintw(y + LEGEND_ROWS + LEGEND_GAP, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
+    mvprintw(y + LEGEND_ROWS + INFO_GAP, 0, "arrows = exit direction, inverse/yellow = emergency   %s", status);
 
     refresh();
 }
@@ -300,7 +307,7 @@ void render_summary(const struct Intersection *intersection)
 
     printf("\n%-6s %7s %5s %9s\n", "", "served", "left", "max queue");
 
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         int length = approach_queue_length(&intersection->approaches[i]);
 
         printf("%-6s %7d %5d %9d\n", approach_names[i], stats->served[i], length, stats->max_queue[i]);
@@ -313,14 +320,14 @@ void render_menu(const char *scenario_path, const char *save_path, const char *e
 {
     erase();
 
-    mvprintw(0, 0, "skrzyzowanie rutera");
-    mvprintw(2, 2, "[n] new simulation from %s", scenario_path);
-    mvprintw(3, 2, "[l] load %s (layout from %s)", save_path, scenario_path);
-    mvprintw(4, 2, "[q] quit");
+    mvprintw(TITLE_ROW, 0, "skrzyzowanie rutera");
+    mvprintw(MENU_FIRST_ROW, MENU_INDENT, "[n] new simulation from %s", scenario_path);
+    mvprintw(MENU_FIRST_ROW + MOVE_STEP, MENU_INDENT, "[l] load %s (layout from %s)", save_path, scenario_path);
+    mvprintw(MENU_FIRST_ROW + INFO_GAP, MENU_INDENT, "[q] quit");
 
     if (error_message[0] != '\0') {
         attron(COLOR_PAIR(PAIR_RED));
-        mvprintw(6, 0, "%s", error_message);
+        mvprintw(MENU_ERROR_ROW, 0, "%s", error_message);
         attroff(COLOR_PAIR(PAIR_RED));
     }
 

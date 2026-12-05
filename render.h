@@ -12,8 +12,8 @@
 // inverse video works even on monochrome terminals, color/bold are a bonus
 #define EMERGENCY_ATTR (COLOR_PAIR(PAIR_EMERGENCY) | A_REVERSE | A_BOLD)
 
-void render_init(void);
-void render_shutdown(void);
+void render_init();
+void render_shutdown();
 
 void render_menu(const char *scenario_path, const char *save_path, const char *error_message);
 void render_draw(const struct Intersection *intersection, const struct Animation *animation, bool running, const char *status);

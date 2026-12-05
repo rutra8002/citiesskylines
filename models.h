@@ -7,17 +7,27 @@
 #define MIN_LANES 1
 #define MAX_LANES 10
 #define MAX_EVENTS 1000
-#define MAX_RELEASED (4 * MAX_LANES)
+#define APPROACH_COUNT 4
+#define MAX_RELEASED (APPROACH_COUNT * MAX_LANES)
+#define MANEUVER_COUNT 3
+
+// format widths are one less than the buffers they fill, leaving room for '\0'
+#define NAME_SIZE 16
+#define NAME_SCAN "%15[a-z]"      // width = NAME_SIZE - 1
+#define NAME_TOKEN_SCAN "%15s"    // width = NAME_SIZE - 1
+#define KEY_SIZE 32
+#define KEY_SCAN "%31[a-z_]"      // width = KEY_SIZE - 1
 
 enum ApproachId { NORTH, SOUTH, EAST, WEST };
 
 enum LightState { RED, GREEN };
 
-enum Phase { PHASE_NS, PHASE_EW };  // fore gren light
+// two mutually exclusive phases: north-south and east-west
+enum Phase { PHASE_NS, PHASE_EW };
 
 enum Maneuver { MANEUVER_LEFT, MANEUVER_STRAIGHT, MANEUVER_RIGHT };
 
-extern const char *const approach_names[4];
+extern const char *const approach_names[APPROACH_COUNT];
 
 struct Vehicle {
     int id;
@@ -51,21 +61,21 @@ struct ScenarioEvent {
 };
 
 struct Config {
-    int lane_count[4];
+    int lane_count[APPROACH_COUNT];
     int light_duration;
     struct ScenarioEvent events[MAX_EVENTS];
     int event_count;
-    double spawn_probability[4];
+    double spawn_probability[APPROACH_COUNT];
 };
 
 int approach_from_name(const char *name);
 int is_blank(const char *line);
-enum Maneuver random_maneuver(void);
+enum Maneuver random_maneuver();
 
 struct Stats {
-    int served[4];
+    int served[APPROACH_COUNT];
     long total_wait;
-    int max_queue[4];
+    int max_queue[APPROACH_COUNT];
 };
 
 // vehicle that passed the stop line
@@ -76,7 +86,7 @@ struct Released {
 };
 
 struct Intersection {
-    struct Approach approaches[4];
+    struct Approach approaches[APPROACH_COUNT];
     int step;
     int total_served;
     enum Phase phase;

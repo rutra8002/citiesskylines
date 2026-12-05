@@ -19,17 +19,17 @@ void path_build(struct Path *path, const struct IntersectionBox *box, enum Appro
         corner = (struct Point){ end.x, start.y };
     }
 
-    path->points[0] = start;
-    path->points[1] = corner;
-    path->points[2] = end;
-    path->count = 3;
+    path->points[PATH_START_INDEX] = start;
+    path->points[PATH_CORNER_INDEX] = corner;
+    path->points[PATH_END_INDEX] = end;
+    path->count = MAX_PATH_POINTS;
 }
 
 int path_length(const struct Path *path)
 {
     int total = 0;
 
-    for (int i = 1; i < path->count; i++) {
+    for (int i = PATH_CORNER_INDEX; i < path->count; i++) {
         total += segment_length(path->points[i - 1], path->points[i]);
     }
     return total;
@@ -37,7 +37,7 @@ int path_length(const struct Path *path)
 
 struct Point path_position(const struct Path *path, int distance)
 {
-    for (int i = 1; i < path->count; i++) {
+    for (int i = PATH_CORNER_INDEX; i < path->count; i++) {
         struct Point a = path->points[i - 1];
         struct Point b = path->points[i];
         int segment = segment_length(a, b);
@@ -47,5 +47,5 @@ struct Point path_position(const struct Path *path, int distance)
         }
         distance -= segment;
     }
-    return path->points[path->count - 1];
+    return path->points[PATH_END_INDEX];
 }

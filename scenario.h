@@ -4,4 +4,4 @@
 
 int scenario_load(const char *path, struct Config *config);
 
-const char *scenario_last_error(void);
+const char *scenario_last_error();

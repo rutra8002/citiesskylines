@@ -3,10 +3,10 @@
 struct Point stop_point(const struct IntersectionBox *box, enum ApproachId id, int lane)
 {
     switch (id) {
-        case NORTH: return (struct Point){ box->left + LANE_COLS * lane + LANE_COLS / 2, box->top - 1 };
-        case SOUTH: return (struct Point){ box->right - LANE_COLS * lane - LANE_COLS / 2, box->bottom + 1 };
-        case WEST:  return (struct Point){ box->left - 1, box->bottom - 1 - LANE_ROWS * lane };
-        case EAST:  return (struct Point){ box->right + 1, box->top + 1 + LANE_ROWS * lane };
+        case NORTH: return (struct Point){ box->left + LANE_COLS * lane + LANE_MID_OFFSET, box->top - STOP_LINE_GAP };
+        case SOUTH: return (struct Point){ box->right - LANE_COLS * lane - LANE_MID_OFFSET, box->bottom + STOP_LINE_GAP };
+        case WEST:  return (struct Point){ box->left - STOP_LINE_GAP, box->bottom - ARM_EDGE_GAP - LANE_ROWS * lane };
+        case EAST:  return (struct Point){ box->right + STOP_LINE_GAP, box->top + ARM_EDGE_GAP + LANE_ROWS * lane };
     }
     return (struct Point){0, 0};
 }
@@ -25,10 +25,10 @@ struct Point queue_step(enum ApproachId id)
 struct Point exit_point(const struct IntersectionBox *box, enum ApproachId to, int lane)
 {
     switch (to) {
-        case SOUTH: return (struct Point){ box->left + LANE_COLS * lane + LANE_COLS / 2, box->bottom + ARM_ROWS - 1 };
-        case NORTH: return (struct Point){ box->right - LANE_COLS * lane - LANE_COLS / 2, box->top - ARM_ROWS + 1 };
-        case EAST:  return (struct Point){ box->right + ARM_COLS - 1, box->bottom - 1 - LANE_ROWS * lane };
-        case WEST:  return (struct Point){ box->left - ARM_COLS + 1, box->top + 1 + LANE_ROWS * lane };
+        case SOUTH: return (struct Point){ box->left + LANE_COLS * lane + LANE_MID_OFFSET, box->bottom + ARM_ROWS - ARM_EDGE_GAP };
+        case NORTH: return (struct Point){ box->right - LANE_COLS * lane - LANE_MID_OFFSET, box->top - ARM_ROWS + ARM_EDGE_GAP };
+        case EAST:  return (struct Point){ box->right + ARM_COLS - ARM_EDGE_GAP, box->bottom - ARM_EDGE_GAP - LANE_ROWS * lane };
+        case WEST:  return (struct Point){ box->left - ARM_COLS + ARM_EDGE_GAP, box->top + ARM_EDGE_GAP + LANE_ROWS * lane };
     }
     return (struct Point){0, 0};
 }

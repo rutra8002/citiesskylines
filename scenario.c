@@ -4,12 +4,11 @@
 #include <string.h>
 
 #define BUFFER_SIZE 100
-#define NAME_SIZE 16
 #define ERROR_SIZE 200  // longest error message kept, in characters
 
 static char last_error[ERROR_SIZE];
 
-const char *scenario_last_error(void)
+const char *scenario_last_error()
 {
     return last_error;
 }
@@ -87,7 +86,7 @@ static int read_traffic(struct Config *config, int line_number, const char *name
 
 static int check_lane_counts_set(const struct Config *config)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         if (config->lane_count[i] == 0) {
             snprintf(last_error, sizeof(last_error), "scenario error: missing lane count for approach '%s' (use %s_lanes: N)", approach_names[i], approach_names[i]);
             return 0;
@@ -118,22 +117,22 @@ static int parse_line(struct Config *config, const char *line, int line_number)
     double probability;
 
     used = 0;
-    if (sscanf(line, "%15[a-z]_lanes: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
+    if (sscanf(line, NAME_SCAN "_lanes: %d %n", name, &value, &used) == 2 && is_blank(line + used)) {
         return read_lane_count(config, line_number, name, value);
     }
 
     used = 0;
-    if (sscanf(line, "%15[a-z]_traffic: %lf %n", name, &probability, &used) == 2 && is_blank(line + used)) {
+    if (sscanf(line, NAME_SCAN "_traffic: %lf %n", name, &probability, &used) == 2 && is_blank(line + used)) {
         return read_traffic(config, line_number, name, probability);
     }
 
     used = 0;
-    if (sscanf(line, "%d %15s %d emergency %n", &value, name, &lane, &used) == 3 && is_blank(line + used)) {
+    if (sscanf(line, "%d " NAME_TOKEN_SCAN " %d emergency %n", &value, name, &lane, &used) == 3 && is_blank(line + used)) {
         return read_event(config, line_number, value, name, lane, true);
     }
 
     used = 0;
-    if (sscanf(line, "%d %15s %d %n", &value, name, &lane, &used) == 3 && is_blank(line + used)) {
+    if (sscanf(line, "%d " NAME_TOKEN_SCAN " %d %n", &value, name, &lane, &used) == 3 && is_blank(line + used)) {
         return read_event(config, line_number, value, name, lane, false);
     }
 

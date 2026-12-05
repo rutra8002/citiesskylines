@@ -9,6 +9,11 @@
 #define ARM_COLS (ARM_ROWS * CELL_ASPECT)
 #define CAR_STEP_COLS 1
 
+#define OPPOSITE_APPROACHES (APPROACH_COUNT / 2)
+#define LANE_MID_OFFSET (LANE_COLS / 2)
+#define STOP_LINE_GAP 1    // stop line sits just outside the junction
+#define ARM_EDGE_GAP 1     // far end of an arm is one cell inside its wall
+
 struct IntersectionBox {
     int left, right, top, bottom;
 };

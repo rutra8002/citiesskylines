@@ -119,7 +119,7 @@ static void start_moving(struct Animation *animation, const struct Intersection 
         const struct MovingVehicle *waiting = &animation->moving[i];
 
         if (waiting->from == released->approach && waiting->lane == released->lane && waiting->progress <= progress) {
-            progress = waiting->progress - 1;
+            progress = waiting->progress - MOVE_STEP;
         }
     }
 
@@ -179,7 +179,7 @@ static void advance_moving(struct Animation *animation, const struct Intersectio
 
         struct Path path;
         build_moving_path(&path, &box, &cars[i]);
-        int next_progress = cars[i].progress + 1;
+        int next_progress = cars[i].progress + MOVE_STEP;
         struct Point target = path_position(&path, next_progress);
 
         if (cell_occupied(positions, alive, count, i, target)) {

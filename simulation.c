@@ -23,7 +23,7 @@ void simulation_apply_phase(struct Intersection *intersection)
 
 static void serve_green_approaches(struct Intersection *intersection)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         struct Approach *approach = &intersection->approaches[i];
 
         if (approach->light != GREEN) {
@@ -127,7 +127,7 @@ static void spawn_vehicles(struct Intersection *intersection, const struct Confi
 
 static void spawn_random_vehicles(struct Intersection *intersection, const struct Config *config, int step)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         struct Approach *approach = &intersection->approaches[i];
 
         double roll = (double)rand() / ((double)RAND_MAX + 1.0);  // in [0, 1)
@@ -147,7 +147,7 @@ static void spawn_random_vehicles(struct Intersection *intersection, const struc
 
 static void update_max_queues(struct Intersection *intersection)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         int length = approach_queue_length(&intersection->approaches[i]);
 
         if (length > intersection->stats.max_queue[i]) {
@@ -158,7 +158,7 @@ static void update_max_queues(struct Intersection *intersection)
 
 void simulation_init(struct Intersection *intersection, const struct Config *config)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         intersection->approaches[i].lane_count = config->lane_count[i];
     }
 
@@ -193,7 +193,7 @@ void simulation_step(struct Intersection *intersection, const struct Config *con
 // continues a simulation whose state was loaded from a save file
 void simulation_resume(struct Intersection *intersection, const struct Config *config)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         intersection->approaches[i].lane_count = config->lane_count[i];
     }
 
@@ -203,7 +203,7 @@ void simulation_resume(struct Intersection *intersection, const struct Config *c
 
 void simulation_reset(struct Intersection *intersection)
 {
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < APPROACH_COUNT; i++) {
         for (int l = 0; l < MAX_LANES; l++) {
             lane_clear(&intersection->approaches[i].lanes[l]);
         }
