@@ -105,16 +105,14 @@ static bool cell_taken(const struct Animation *animation, const struct Intersect
     for (int i = 0; i < animation->count; i++) {
         const struct MovingVehicle *car = &animation->moving[i];
 
-        if (same_point(animation_position(box, car, car->progress), cell) ||
-            same_point(animation_position(box, car, car->progress + MOVE_STEP), cell)) {
+        if (same_point(animation_position(box, car, car->progress), cell) || same_point(animation_position(box, car, car->progress + MOVE_STEP), cell)) {
             return true;
         }
     }
     return false;
 }
 
-bool animation_admit(struct Animation *animation, const struct Intersection *intersection,
-                     enum ApproachId from, int lane, struct Vehicle vehicle)
+bool animation_admit(struct Animation *animation, const struct Intersection *intersection, enum ApproachId from, int lane, struct Vehicle vehicle)
 {
     if (animation->count >= MAX_MOVING) {
         return false;
