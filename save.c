@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define MAX_SAVED_CARS 100000 // cars allowed in one lane of a save file
-#define NOT_STATE_LINE (-1)
+#define NOT_STATE_LINE (-1)   // key not recognised in a save line
 
 int save_state(const char *path, const struct Intersection *intersection)
 {

@@ -5,15 +5,15 @@
 
 #define NULLCHAR '\0'  // returned when no key was pressed
 
-#define PAIR_GREEN 1
-#define PAIR_RED   2
-#define PAIR_EMERGENCY 3
+#define PAIR_GREEN 1          // ncurses colour pair id: green light
+#define PAIR_RED   2          // ncurses colour pair id: red light
+#define PAIR_EMERGENCY 3      // ncurses colour pair id: privileged vehicle
 
-#define MENU_INPUT_ROW 3
-#define MENU_MESSAGE_ROW 5
-#define MENU_INDENT 2
+#define MENU_INPUT_ROW 3      // terminal row of the input prompt
+#define MENU_MESSAGE_ROW 5    // terminal row of the status message
+#define MENU_INDENT 2         // menu left margin in columns
 
-#define EMERGENCY_ATTR (COLOR_PAIR(PAIR_EMERGENCY) | A_REVERSE | A_BOLD)
+#define EMERGENCY_ATTR (COLOR_PAIR(PAIR_EMERGENCY) | A_REVERSE | A_BOLD) // ncurses attributes for privileged cars
 
 void render_init();
 void render_shutdown();

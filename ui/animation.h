@@ -4,9 +4,10 @@
 #include "../models.h"
 
 #define PATH_MARGIN_STEPS 2  // spare cells beyond the end of a path
+// worst-case number of animation steps needed to cross the junction
 #define MAX_TRAVEL_STEPS (LANE_COLS * OPPOSITE_APPROACHES * MAX_LANES + ARM_COLS + LANE_ROWS * OPPOSITE_APPROACHES * MAX_LANES + ARM_ROWS + PATH_MARGIN_STEPS)
-#define MAX_MOVING (APPROACH_COUNT * MAX_LANES * MAX_TRAVEL_STEPS)
-#define MOVE_STEP 1
+#define MAX_MOVING (APPROACH_COUNT * MAX_LANES * MAX_TRAVEL_STEPS) // maximum number of cars animating at once
+#define MOVE_STEP 1          // path points advanced per animation update
 
 struct MovingVehicle {
     struct Vehicle vehicle;

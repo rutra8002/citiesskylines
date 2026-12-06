@@ -2,15 +2,15 @@
 
 #include "../models.h"
 
-#define CELL_ASPECT 2
-#define LANE_ROWS 2
-#define LANE_COLS (LANE_ROWS * CELL_ASPECT)
-#define ARM_ROWS 10
-#define ARM_COLS (ARM_ROWS * CELL_ASPECT)
-#define CAR_STEP_COLS 1
+#define CELL_ASPECT 2        // terminal columns per row: a map cell is twice as wide as tall
+#define LANE_ROWS 2          // terminal rows per lane
+#define LANE_COLS (LANE_ROWS * CELL_ASPECT)  // terminal columns per lane
+#define ARM_ROWS 10          // terminal rows per approach arm
+#define ARM_COLS (ARM_ROWS * CELL_ASPECT)    // terminal columns per approach arm
+#define CAR_STEP_COLS 1      // terminal columns a car moves per animation step
 
-#define OPPOSITE_APPROACHES (APPROACH_COUNT / 2)
-#define LANE_MID_OFFSET (LANE_COLS / 2)
+#define OPPOSITE_APPROACHES (APPROACH_COUNT / 2)  // approaches served by one phase
+#define LANE_MID_OFFSET (LANE_COLS / 2)           // centre column inside a lane
 #define STOP_LINE_GAP 1    // stop line sits just outside the junction
 #define ARM_EDGE_GAP 1     // far end of an arm is one cell inside its wall
 

@@ -9,12 +9,12 @@
 
 #define HEADER_ROWS 3   // title, step line, blank line
 #define LEGEND_ROWS 4   // one line per approach
-#define TITLE_ROW 0
-#define STEP_ROW 1
-#define LEGEND_INDENT 4
-#define LEGEND_GAP 1
-#define INFO_GAP 2
-#define MENU_FIRST_ROW 2
+#define TITLE_ROW 0     // terminal row of the title
+#define STEP_ROW 1      // terminal row of the step and mode line
+#define LEGEND_INDENT 4 // legend left margin in columns
+#define LEGEND_GAP 1    // columns between legend entries
+#define INFO_GAP 2      // columns between the map and the info panel
+#define MENU_FIRST_ROW 2 // first terminal row of the menu
 
 static void put(int x, int y, chtype ch)
 {
