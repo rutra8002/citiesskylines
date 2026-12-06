@@ -1,5 +1,6 @@
 #include "models.h"
 
+#include <ctype.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -24,5 +25,11 @@ int approach_from_name(const char* name)
 
 bool is_blank(const char* line)
 {
-    return line[strspn(line, " \t\r\n")] == '\0';
+    while (*line != '\0') {
+        if (!isspace(*line)) {
+            return false;
+        }
+        line++;
+    }
+    return true;
 }

@@ -1,6 +1,5 @@
 #include <stdio.h>
 #include <curses.h>
-#include <stdlib.h>
 #include <string.h>
 #include "render.h"
 #include "files.h"
@@ -279,14 +278,14 @@ bool render_read_line(int row, int col, const char *prompt, char *buffer, int si
 
         int key = getch();
 
-        if (key == '\n' || key == '\r' || key == KEY_ENTER) {
+        if (key == '\n') {
             break;
         }
         if (key == 27) {  // escape cancels the input
             curs_set(0);
             return false;
         }
-        if (key == KEY_BACKSPACE || key == 127 || key == 8) {
+        if (key == KEY_BACKSPACE) {
             if (length > 0) {
                 buffer[--length] = '\0';
             }
