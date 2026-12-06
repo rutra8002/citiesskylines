@@ -7,9 +7,8 @@
 #include "lane.h"
 #include "ui/layout.h"
 
-#define HEADER_ROWS 3   // title, step line, blank line
+#define HEADER_ROWS 2   // blank top row and step line above the map
 #define LEGEND_ROWS 4   // one line per approach
-#define TITLE_ROW 0     // terminal row of the title
 #define STEP_ROW 1      // terminal row of the step and mode line
 #define LEGEND_INDENT 4 // legend left margin in columns
 #define LEGEND_GAP 1    // columns between legend entries
@@ -179,6 +178,7 @@ void render_init()
     cbreak();
     noecho();
     keypad(stdscr, TRUE);
+    set_escdelay(25);  // made esc delay 25 instead of 1000
     curs_set(0);
 
     if (has_colors()) {
@@ -333,7 +333,6 @@ void render_menu(const char *error_message)
 {
     erase();
 
-    mvprintw(TITLE_ROW, 0, "skrzyzowanie rutera");
     mvprintw(MENU_FIRST_ROW, MENU_INDENT, "type a scenario file name, blank uses %s", DEFAULT_SCENARIO_NAME);
     mvprintw(MENU_FIRST_ROW + 2, MENU_INDENT, "escape quits");
 
