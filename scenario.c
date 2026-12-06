@@ -1,5 +1,6 @@
 #include "scenario.h"
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -67,7 +68,7 @@ static int read_traffic(struct Config *config, int line_number, const char *name
     if (approach == -1) {
         return fail(error, line_number, "unknown approach in traffic probability");
     }
-    if (value < 0.0 || value > 1.0) {
+    if (!isfinite(value) || value < 0.0 || value > 1.0) { // isfinite sprawdza czy liczba nie jest np nan
         return fail(error, line_number, "traffic probability must be between 0 and 1");
     }
     config->spawn_probability[approach] = value;

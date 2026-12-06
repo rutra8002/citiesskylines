@@ -26,7 +26,7 @@ int approach_from_name(const char* name)
 bool is_blank(const char* line)
 {
     while (*line != '\0') {
-        if (!isspace(*line)) {
+        if (!isspace((unsigned char)*line)) { //unsigned, poniewaz dzialanie dla ujemnych charow jest niezdefiniowane
             return false;
         }
         line++;
