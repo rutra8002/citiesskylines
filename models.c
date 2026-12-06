@@ -22,7 +22,7 @@ int approach_from_name(const char *name)
     return -1;
 }
 
-int is_blank(const char *line)
+bool is_blank(const char *line)
 {
     return line[strspn(line, " \t\r\n")] == '\0';
 }

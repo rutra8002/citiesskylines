@@ -69,7 +69,7 @@ struct Config {
 };
 
 int approach_from_name(const char *name);
-int is_blank(const char *line);
+bool is_blank(const char *line);
 enum Maneuver random_maneuver();
 
 struct Stats {

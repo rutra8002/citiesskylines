@@ -16,12 +16,12 @@ bool lane_front(const struct Lane *lane, struct Vehicle *front)
     return true;
 }
 
-int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged, enum Maneuver maneuver)
+bool add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged, enum Maneuver maneuver)
 {
     struct VehicleNode *node = malloc(sizeof *node);
 
     if (node == NULL) {
-        return 0;
+        return false;
     }
 
     node->vehicle.id = id;
@@ -38,15 +38,15 @@ int add_vehicle(struct Lane *lane, int id, int arrival_step, bool privileged, en
     lane->tail = node;
     lane->count++;
 
-    return 1;
+    return true;
 }
 
-int remove_vehicle(struct Lane *lane, struct Vehicle *removed)
+bool remove_vehicle(struct Lane *lane, struct Vehicle *removed)
 {
     struct VehicleNode *node = lane->head;
 
     if (node == NULL) {
-        return 0;
+        return false;
     }
 
     *removed = node->vehicle;
@@ -58,7 +58,7 @@ int remove_vehicle(struct Lane *lane, struct Vehicle *removed)
     lane->count--;
     free(node);
 
-    return 1;
+    return true;
 }
 
 void lane_clear(struct Lane *lane)
