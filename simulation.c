@@ -34,7 +34,7 @@ static void serve_green_approaches(struct Intersection *intersection, struct Ani
         for (int l = 0; l < approach->lane_count; l++) {
             struct Vehicle front;
 
-            // a car leaves its lane only when the junction can actually take it
+            // a car leaves its lane only when the intersection can take it (there is no korek)
             if (lane_front(&approach->lanes[l], &front) &&
                 animation_admit(animation, intersection, (enum ApproachId)i, l, front)) {
                 remove_vehicle(&approach->lanes[l], &front);

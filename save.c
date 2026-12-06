@@ -7,7 +7,7 @@
 #include <string.h>
 
 #define BUFFER_SIZE 100
-#define MAX_SAVED_CARS 100000 // cars allowed in one lane of a save file, protects against absurd values
+#define MAX_SAVED_CARS 100000 // cars allowed in one lane of a save file
 #define NOT_STATE_LINE (-1)
 
 int save_state(const char *path, const struct Intersection *intersection)
@@ -103,7 +103,7 @@ static int read_state_value(struct Intersection *state, int line_number, const c
     return NOT_STATE_LINE;
 }
 
-// cars are written in queue order, so appending while parsing rebuilds the same queues
+// cars are written in queue order
 static int read_car(struct Intersection *state, const struct Config *config, int line_number, const char *name, int lane, int id, int arrival, int maneuver, int privileged, char *error)
 {
     int approach = approach_from_name(name);

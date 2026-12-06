@@ -34,7 +34,7 @@ void animation_draw(const struct IntersectionBox *box, const struct Animation *a
 
         enum ApproachId to = animation_destination(moving->from, moving->vehicle.maneuver);
 
-        // once a car has crossed, its light no longer concerns it - stay green on the way out
+        // car is always green on a way out
         if (intersection_contains(box, position) || on_exit_arm(box, position, to) || intersection->approaches[moving->from].light == GREEN) {
             color = PAIR_GREEN;
         } else {

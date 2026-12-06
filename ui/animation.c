@@ -56,7 +56,7 @@ static int destination_lane(const struct Intersection *intersection, enum Approa
     return lane;
 }
 
-// all points are offsets from the box edges, so a box at (0, 0) gives the same distances
+// make them calculated from left up róg
 static struct IntersectionBox virtual_box(const struct Intersection *intersection)
 {
     return (struct IntersectionBox){
