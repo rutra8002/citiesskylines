@@ -7,7 +7,7 @@
 
 #define FILE_NAME_SIZE 64
 #define FILE_PATH_SIZE 256
-#define FILE_PATH_SIZE_WITH_SAFE_PAD 300
+#define MESSAGE_SIZE 300
 
 #define DEFAULT_SCENARIO_NAME "scenario.txt"
 #define DEFAULT_SAVE_NAME "save.txt"

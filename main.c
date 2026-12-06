@@ -48,7 +48,7 @@ static bool load_save(const char *save_path, const struct Config *config, struct
 // asks for a save file name and builds its path, false when cancelled
 static bool ask_save_path(char *save_path, char *input, int input_size)
 {
-    char prompt[FILE_PATH_SIZE_WITH_SAFE_PAD];
+    char prompt[MESSAGE_SIZE];
     char name[FILE_NAME_SIZE];
 
     snprintf(prompt, sizeof(prompt), "save file [%s]: ", DEFAULT_SAVE_NAME);
@@ -68,7 +68,7 @@ static bool run_menu(struct Config *config, struct Intersection *intersection)
     const char *message = "";
     char error[ERROR_SIZE];
     char input[FILE_NAME_SIZE];
-    char prompt[FILE_PATH_SIZE_WITH_SAFE_PAD];
+    char prompt[MESSAGE_SIZE];
     char scenario_path[FILE_PATH_SIZE];
     char scenario[FILE_NAME_SIZE];
 
@@ -113,7 +113,7 @@ int main()
 
     char command;
     bool running = false;
-    char status[FILE_PATH_SIZE_WITH_SAFE_PAD] = "";
+    char status[MESSAGE_SIZE] = "";
     char save_path[FILE_PATH_SIZE];
     char input[FILE_NAME_SIZE];
     char error[ERROR_SIZE];
