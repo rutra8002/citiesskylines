@@ -17,5 +17,5 @@ void path_build(struct Path *path, const struct IntersectionBox *box, enum Appro
 
 int path_length(const struct Path *path);
 
-// point after travelling `distance` cells along the path
+// point after travelling distance cells along the path
 struct Point path_position(const struct Path *path, int distance);

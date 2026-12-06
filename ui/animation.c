@@ -46,7 +46,6 @@ char vehicle_arrow(enum ApproachId from, enum Maneuver maneuver)
     return '?';
 }
 
-// traffic leaving toward `to` drives on the half of the road used by the opposite approach
 static int destination_lane(const struct Intersection *intersection, enum ApproachId to, int lane)
 {
     int lanes = intersection->approaches[opposite(to)].lane_count;
