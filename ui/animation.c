@@ -82,12 +82,6 @@ struct Point animation_position(const struct IntersectionBox *box, const struct 
     build_moving_path(&path, box, moving);
     return path_position(&path, progress);
 }
-// true when `a` should move before `b` when both want the same cell
-static bool comes_first(const struct MovingVehicle *a, const struct MovingVehicle *b)
-{
-    if (a->progress != b->progress) return a->progress > b->progress; // further ahead first
-    return a->vehicle.id < b->vehicle.id;                             // stable tie-break
-}
 
 void animation_reset(struct Animation *animation)
 {
@@ -143,71 +137,48 @@ bool animation_admit(struct Animation *animation, const struct Intersection *int
     return true;
 }
 
-static bool cell_occupied(const struct Point *positions, const bool *alive, int count, int self, struct Point cell)
+// auto stoi na swoim miejscu dopuki nastepny point nie bedzie wolny/pusty
+static bool cell_occupied(const struct Animation *animation, const struct IntersectionBox *box, int self, struct Point cell)
 {
-    for (int j = 0; j < count; j++) {
-        if (j != self && alive[j] && positions[j].x == cell.x && positions[j].y == cell.y) {
+    for (int j = 0; j < animation->count; j++) {
+        const struct MovingVehicle *other = &animation->moving[j];
+
+        if (j != self && same_point(animation_position(box, other, other->progress), cell)) {
             return true;
         }
     }
     return false;
 }
 
-static void advance_moving(struct Animation *animation, const struct Intersection *intersection)
+// auta, które dojechały do końca drogi znikają z animacji
+static void remove_arrived(struct Animation *animation)
 {
-    struct IntersectionBox box = virtual_box(intersection);
-    struct MovingVehicle *cars = animation->moving;
-    int count = animation->count;
-    struct Point positions[MAX_MOVING];
-    bool alive[MAX_MOVING];
-    int order[MAX_MOVING];
-
-    for (int i = 0; i < count; i++) {
-        positions[i] = animation_position(&box, &cars[i], cars[i].progress);
-        alive[i] = cars[i].progress < cars[i].duration;  // arrived cars leave on the next step
-        order[i] = i;
-    }
-
-    // cars further into the intersection move first, ties are broken by vehicle id
-    for (int i = 1; i < count; i++) {
-        int index = order[i];
-        int j = i - 1;
-
-        while (j >= 0 && comes_first(&cars[index], &cars[order[j]])) {
-            order[j + 1] = order[j];
-            j--;
-        }
-        order[j + 1] = index;
-    }
-
-    for (int k = 0; k < count; k++) {
-        int i = order[k];
-
-        if (!alive[i]) {
-            continue;
-        }
-
-        struct Path path;
-        build_moving_path(&path, &box, &cars[i]);
-        int next_progress = cars[i].progress + MOVE_STEP;
-        struct Point target = path_position(&path, next_progress);
-
-        if (cell_occupied(positions, alive, count, i, target)) {
-            continue;
-        }
-
-        cars[i].progress = next_progress;
-        positions[i] = target;
-    }
-
     int kept = 0;
 
-    for (int i = 0; i < count; i++) {
-        if (alive[i]) {
-            cars[kept++] = cars[i];
+    for (int i = 0; i < animation->count; i++) {
+        if (animation->moving[i].progress < animation->moving[i].duration) {
+            animation->moving[kept++] = animation->moving[i];
         }
     }
     animation->count = kept;
+}
+
+static void advance_moving(struct Animation *animation, const struct Intersection *intersection)
+{
+    struct IntersectionBox box = virtual_box(intersection);
+
+    remove_arrived(animation);
+
+    // tablica jest w kolejności wjazdu, więc auto z przodu rusza przed tym, które jedzie za nim
+    for (int i = 0; i < animation->count; i++) {
+        struct MovingVehicle *car = &animation->moving[i];
+        int next_progress = car->progress + MOVE_STEP;
+        struct Point target = animation_position(&box, car, next_progress);
+
+        if (!cell_occupied(animation, &box, i, target)) {
+            car->progress = next_progress;
+        }
+    }
 }
 
 void animation_update(struct Animation *animation, const struct Intersection *intersection)
