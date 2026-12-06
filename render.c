@@ -1,7 +1,9 @@
 #include <stdio.h>
 #include <curses.h>
 #include <stdlib.h>
+#include <string.h>
 #include "render.h"
+#include "files.h"
 #include "ui/animation_render.h"
 #include "lane.h"
 #include "ui/layout.h"
@@ -14,8 +16,6 @@
 #define LEGEND_GAP 1
 #define INFO_GAP 2
 #define MENU_FIRST_ROW 2
-#define MENU_INDENT 2
-#define MENU_ERROR_ROW 6
 
 static void put(int x, int y, chtype ch)
 {
@@ -179,6 +179,7 @@ void render_init()
     initscr();
     cbreak();
     noecho();
+    keypad(stdscr, TRUE);
     curs_set(0);
 
     if (has_colors()) {
@@ -241,8 +242,9 @@ void render_draw(const struct Intersection *intersection, const struct Animation
         printw(" lanes %d   cars %d", approach->lane_count, approach_queue_length(approach));
     }
 
-    mvprintw(y + LEGEND_ROWS + LEGEND_GAP, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
-    mvprintw(y + LEGEND_ROWS + INFO_GAP, 0, "arrows = exit direction, yellow = emergency   %s", status);
+    mvprintw(y + LEGEND_ROWS + LEGEND_GAP, 0, "commands: [n] step   [a] auto   [p] pause   [q] quit");
+    mvprintw(y + LEGEND_ROWS + LEGEND_GAP + 1, 0, "          [s] save   [l] load save");
+    mvprintw(y + LEGEND_ROWS + INFO_GAP + 1, 0, "arrows = exit direction, yellow = emergency   %s", status);
 
     refresh();
 }
@@ -259,7 +261,49 @@ void render_read_command(char *command, int timeout_ms)
     }
 }
 
+bool render_read_line(int row, int col, const char *prompt, char *buffer, int size)
+{
+    int length = 0;
+    int prompt_length = (int)strlen(prompt);
 
+    buffer[0] = '\0';
+    timeout(-1);
+    curs_set(1);
+
+    while (true) {
+        move(row, col);
+        clrtoeol();
+        mvprintw(row, col, "%s%s", prompt, buffer);
+        move(row, col + prompt_length + length);
+        refresh();
+
+        int key = getch();
+
+        if (key == '\n' || key == '\r' || key == KEY_ENTER) {
+            break;
+        }
+        if (key == 27) {  // escape cancels the input
+            curs_set(0);
+            return false;
+        }
+        if (key == KEY_BACKSPACE || key == 127 || key == 8) {
+            if (length > 0) {
+                buffer[--length] = '\0';
+            }
+        } else if (key >= 32 && key < 127 && length < size - 1) {
+            buffer[length++] = (char)key;
+            buffer[length] = '\0';
+        }
+    }
+
+    curs_set(0);
+    return true;
+}
+
+bool render_read_line_at_bottom(const char *prompt, char *buffer, int size)
+{
+    return render_read_line(LINES - 1, 0, prompt, buffer, size);
+}
 
 void render_summary(const struct Intersection *intersection)
 {
@@ -287,18 +331,17 @@ void render_summary(const struct Intersection *intersection)
     printf("\nstill waiting: %d\n", waiting);
 }
 
-void render_menu(const char *scenario_path, const char *save_path, const char *error_message)
+void render_menu(const char *error_message)
 {
     erase();
 
     mvprintw(TITLE_ROW, 0, "skrzyzowanie rutera");
-    mvprintw(MENU_FIRST_ROW, MENU_INDENT, "[n] new simulation from %s", scenario_path);
-    mvprintw(MENU_FIRST_ROW + MOVE_STEP, MENU_INDENT, "[l] load %s (layout from %s)", save_path, scenario_path);
-    mvprintw(MENU_FIRST_ROW + INFO_GAP, MENU_INDENT, "[q] quit");
+    mvprintw(MENU_FIRST_ROW, MENU_INDENT, "type a scenario file name, blank uses %s", DEFAULT_SCENARIO_NAME);
+    mvprintw(MENU_FIRST_ROW + 2, MENU_INDENT, "escape quits");
 
     if (error_message[0] != '\0') {
         attron(COLOR_PAIR(PAIR_RED));
-        mvprintw(MENU_ERROR_ROW, 0, "%s", error_message);
+        mvprintw(MENU_MESSAGE_ROW, 0, "%s", error_message);
         attroff(COLOR_PAIR(PAIR_RED));
     }
 
