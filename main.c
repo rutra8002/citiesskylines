@@ -8,7 +8,7 @@
 
 // loads the scenario, and the saved state on top of it when from_save is set
 // returns false on error
-static bool start_simulation(const char *scenario_path, bool from_save, struct Config *config, struct Intersection *intersection, const char **message, char *error)
+static bool start_simulation(const char* scenario_path, bool from_save, struct Config *config, struct Intersection *intersection, const char* *message, char* error)
 {
     *config = (struct Config){0};
     simulation_reset(intersection);  // frees vehicles queued by a previous run
@@ -31,7 +31,7 @@ static bool start_simulation(const char *scenario_path, bool from_save, struct C
 }
 
 // returns true when a simulation is ready to run, false when the user quits
-static bool run_menu(const char *scenario_path, struct Config *config, struct Intersection *intersection)
+static bool run_menu(const char* scenario_path, struct Config *config, struct Intersection *intersection)
 {
     const char *message = "";
     char error[ERROR_SIZE];
@@ -64,7 +64,7 @@ static void step(struct Intersection *intersection, const struct Config *config,
 
 int main(int argc, char **argv)
 {
-    const char *scenario_path = "scenario.txt";
+    const char* scenario_path = "scenario.txt";
 
     if (argc > 2) {
         fprintf(stderr, "usage: %s [scenario-file]\n", argv[0]);
@@ -88,7 +88,7 @@ int main(int argc, char **argv)
 
     char command;
     bool running = false;
-    const char *status = "";
+    const char* status = "";
 
     animation_reset(&animation);
     render_draw(&intersection, &animation, running, status);

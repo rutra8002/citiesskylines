@@ -27,7 +27,7 @@ enum Phase { PHASE_NS, PHASE_EW };
 
 enum Maneuver { MANEUVER_LEFT, MANEUVER_STRAIGHT, MANEUVER_RIGHT };
 
-extern const char *const approach_names[APPROACH_COUNT];
+extern const char* const approach_names[APPROACH_COUNT];
 
 struct Vehicle {
     int id;
@@ -68,8 +68,8 @@ struct Config {
     double spawn_probability[APPROACH_COUNT];
 };
 
-int approach_from_name(const char *name);
-bool is_blank(const char *line);
+int approach_from_name(const char* name);
+bool is_blank(const char* line);
 enum Maneuver random_maneuver();
 
 struct Stats {

@@ -12,7 +12,7 @@ enum Maneuver random_maneuver()
     return maneuvers[rand() % MANEUVER_COUNT];
 }
 
-int approach_from_name(const char *name)
+int approach_from_name(const char* name)
 {
     for (int i = 0; i < APPROACH_COUNT; i++) {
         if (strcmp(name, approach_names[i]) == 0) {
@@ -22,7 +22,7 @@ int approach_from_name(const char *name)
     return -1;
 }
 
-bool is_blank(const char *line)
+bool is_blank(const char* line)
 {
     return line[strspn(line, " \t\r\n")] == '\0';
 }
