@@ -203,7 +203,6 @@ void render_draw(const struct Intersection *intersection, const struct Animation
 
     erase();
 
-    mvprintw(TITLE_ROW, 0, "skrzyzowanie");
     mvprintw(STEP_ROW, 0, "step %d   served %d   [%s]", intersection->step, intersection->total_served, running ? "AUTO" : "PAUSED");
 
     draw_road(&box);
