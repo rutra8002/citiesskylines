@@ -135,7 +135,7 @@ static void draw_lane_lines(const struct IntersectionBox *box, const struct Inte
     }
 }
 
-// the arrow shows where the car is going to drive, emergency cars are inverse/yellow
+// the arrow shows where the car is going to drive, emergency cars are yellow
 static void draw_cars(const struct IntersectionBox *box, enum ApproachId id, int lane, enum LightState light, const struct Lane *queue)
 {
     int limit;
@@ -242,7 +242,7 @@ void render_draw(const struct Intersection *intersection, const struct Animation
     }
 
     mvprintw(y + LEGEND_ROWS + LEGEND_GAP, 0, "commands: [n] step   [a] auto   [p] pause   [s] save   [q] quit");
-    mvprintw(y + LEGEND_ROWS + INFO_GAP, 0, "arrows = exit direction, inverse/yellow = emergency   %s", status);
+    mvprintw(y + LEGEND_ROWS + INFO_GAP, 0, "arrows = exit direction, yellow = emergency   %s", status);
 
     refresh();
 }

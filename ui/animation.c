@@ -92,13 +92,14 @@ static bool same_point(struct Point a, struct Point b)
     return a.x == b.x && a.y == b.y;
 }
 
-// a cell is taken if a car sits there or will move there on the next tick
-static bool cell_taken(const struct Animation *animation, const struct IntersectionBox *box, struct Point cell)
-{
-    for (int i = 0; i < animation->count; i++) {
-        const struct MovingVehicle *car = &animation->moving[i];
 
-        if (same_point(animation_position(box, car, car->progress), cell) || same_point(animation_position(box, car, car->progress + MOVE_STEP), cell)) {
+// auto stoi na swoim miejscu dopuki nastepny point nie bedzie wolny/pusty
+static bool cell_occupied(const struct Animation *animation, const struct IntersectionBox *box, int self, struct Point cell)
+{
+    for (int j = 0; j < animation->count; j++) {
+        const struct MovingVehicle *other = &animation->moving[j];
+
+        if (j != self && same_point(animation_position(box, other, other->progress), cell)) {
             return true;
         }
     }
@@ -118,10 +119,7 @@ bool animation_admit(struct Animation *animation, const struct Intersection *int
 
     path_build(&path, &box, from, lane, to, to_lane);
 
-    struct Point start = path_position(&path, 0);
-    struct Point first = path_position(&path, MOVE_STEP);
-
-    if (cell_taken(animation, &box, start) || cell_taken(animation, &box, first)) {
+    if (cell_occupied(animation, &box, -1, path_position(&path, 0))) {
         return false;
     }
 
@@ -134,19 +132,6 @@ bool animation_admit(struct Animation *animation, const struct Intersection *int
         .duration = path_length(&path),
     };
     return true;
-}
-
-// auto stoi na swoim miejscu dopuki nastepny point nie bedzie wolny/pusty
-static bool cell_occupied(const struct Animation *animation, const struct IntersectionBox *box, int self, struct Point cell)
-{
-    for (int j = 0; j < animation->count; j++) {
-        const struct MovingVehicle *other = &animation->moving[j];
-
-        if (j != self && same_point(animation_position(box, other, other->progress), cell)) {
-            return true;
-        }
-    }
-    return false;
 }
 
 // auta, które dojechały do końca drogi znikają z animacji
