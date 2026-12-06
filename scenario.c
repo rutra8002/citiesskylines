@@ -3,8 +3,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define BUFFER_SIZE 100
-
 static int fail(char *error, int line_number, const char *message)
 {
     snprintf(error, ERROR_SIZE, "scenario error, line %d: %s", line_number, message);
@@ -147,7 +145,7 @@ int scenario_load(const char *path, struct Config *config, char *error)
         return 0;
     }
 
-    char line[BUFFER_SIZE];
+    char line[LINE_SIZE];
     int line_number = 0;
 
     while (fgets(line, sizeof(line), file) != NULL) {

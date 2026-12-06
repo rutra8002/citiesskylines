@@ -6,7 +6,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#define BUFFER_SIZE 100
 #define MAX_SAVED_CARS 100000 // cars allowed in one lane of a save file
 #define NOT_STATE_LINE (-1)
 
@@ -195,7 +194,7 @@ int save_load(const char *path, const struct Config *config, struct Intersection
         return 0;
     }
 
-    char line[BUFFER_SIZE];
+    char line[LINE_SIZE];
     int line_number = 0;
 
     while (fgets(line, sizeof(line), file) != NULL) {

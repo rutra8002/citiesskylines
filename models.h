@@ -2,6 +2,7 @@
 
 #define TICK_MS 500
 #define ERROR_SIZE 200  // longest error message kept, in characters
+#define LINE_SIZE 100   // longest line read from a scenario or save file
 
 #define DEFAULT_LIGHT_DURATION 10
 #define MAX_LIGHT_DURATION 100
