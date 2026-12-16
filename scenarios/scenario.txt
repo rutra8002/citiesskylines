@@ -1,18 +1,22 @@
-west_lanes: 3
-east_lanes: 3
-north_lanes: 3
-south_lanes: 3
+north_lanes: 2
+south_lanes: 2
+east_lanes: 2
+west_lanes: 2
 
-light_duration: 10
+light_duration: 6
 
-north_traffic: 0.5
-south_traffic: 0.5
-east_traffic: 0.5
-west_traffic: 0.5
+north_traffic: 0
+south_traffic: 0
+east_traffic: 0
+west_traffic: 0
 
 0 north 1
-0 north 1
+0 south 1
 0 east 1
 0 west 1
-1 east 1 emergency
-3 north 1 emergency
+1 north 2
+2 east 2
+4 south 2
+5 west 2
+8 north 1
+10 east 1

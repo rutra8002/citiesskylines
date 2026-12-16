@@ -1,0 +1,22 @@
+north_lanes: 2
+south_lanes: 2
+east_lanes: 2
+west_lanes: 2
+
+light_duration: 6
+
+north_traffic: 0
+south_traffic: 0
+east_traffic: 0
+west_traffic: 0
+
+0 north 1
+0 south 1
+0 east 1
+0 west 1
+1 north 2
+2 east 2
+4 south 2
+5 west 2
+8 north 1
+10 east 1

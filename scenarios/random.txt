@@ -1,0 +1,11 @@
+north_lanes: 2
+south_lanes: 2
+east_lanes: 2
+west_lanes: 2
+
+light_duration: 8
+
+north_traffic: 0.05
+south_traffic: 0.05
+east_traffic: 0.05
+west_traffic: 0.05
