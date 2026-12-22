@@ -1,30 +1,45 @@
-## Biblioteka zewnetrzna
+# Intersection Simulation
 
-W projekcie wykorzystano biblioteke **ncurses**
+A terminal simulation of a four-way intersection with traffic lights, written in C with ncurses.
 
-Biblioteka jest wykrywana przez CMake:
+## Build and run
 
 ```
-find_package(Curses REQUIRED)
+cmake -S . -B build
+cmake --build build
+cd build
+./sim
 ```
 
+## Controls
 
-## Deklaracja wykorzystanych narzędzi
+| Key | Action                |
+|-----|-----------------------|
+| `n` | next step             |
+| `a` | auto mode             |
+| `p` | pause                 |
+| `s` | save state            |
+| `l` | load state            |
+| `q` | quit and show summary |
 
-### Srodowisko i narzedzia
+Arrows show where each car is going. Yellow cars are emergency vehicles, which get priority at the lights.
 
-| Narzedzie | Wersja | Wykorzystanie |
-|---|---|---|
-| NixOS (Linux 7.3.7, x86_64) | unstable | środowisko pracy |
-| CLion | 2026.2.4.1 | edycja kodu, uruchamianie |
-| GCC | 16.2.0 | kompilacja kodu C |
-| CMake | 4.5.0 | system budowy |
-| ncurses | 6.6 | interfejs TUI |
-| Git | 2.56.1 | kontrola wersji |
+## Scenario files
 
-### Wykorzystanie AI / LLM
+Put scenario files in `scenarios` folder inside the build directory. Example:
 
-- Narzedzie: OpenCode
-- Model: DeepSeek V4.1 Flash Free
-- Zakres wykorzystania: przeglad kodu, analiza wymagan projektowych, wskazywanie bledow oraz sugestie poprawek.
+```
+north_lanes: 2
+south_lanes: 2
+east_lanes: 1
+west_lanes: 1
+light_duration: 67
+north_traffic: 0.67
+0 north 1
+67 east 1 emergency
+```
 
+- `<approach>_lanes` is required for all four approaches (1–10, integer, can break with higher values on small terminals).
+- `light_duration` is the number of steps per green phase (1–100, default 10, integer).
+- `<approach>_traffic` is the chance of a random car on each step (0–1, float).
+- `<step> <approach> <lane> [emergency]` adds one car. Lanes are numbered from 1.
